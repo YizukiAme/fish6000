@@ -2,6 +2,10 @@
 
 [English](CHANGELOG.md) · 中文
 
+## [v2.2] — 2026-11-30
+
+1. 调整元青花盘上鳜鱼的摆鳍动作，改由近侧胸鳍轻摆（1:35–1:46）。
+
 ## [v2.1] — 2026-11-30
 
 1. 重做杨柳青年画里娃娃接鱼、放鱼的动作（1:48–1:53）。鲤鱼先落到掌根，三根手指再托住鱼鳃。鱼游走后，手掌随之摊开，手边的浅色方框也已消除。
@@ -115,3 +119,5 @@
 [v2.0]: https://github.com/YizukiAme/fish6000/compare/v1.8...v2.0
 
 [v2.1]: https://github.com/YizukiAme/fish6000/compare/v2.0...v2.1
+
+[v2.2]: https://github.com/YizukiAme/fish6000/compare/v2.1...v2.2

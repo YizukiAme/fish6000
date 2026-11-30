@@ -5,7 +5,7 @@
 <canvas id="cv" width="1920" height="1080"></canvas>
 <script>
 "use strict";
-globalThis.BLUE_REVIEW_FIN = "B";
+globalThis.BLUE_REVIEW_FIN = "A";
 // 《一条鱼，游过六千年》 —— 全片
 // 每一帧都是 t 的纯函数
 const W=1920,H=1080;

@@ -2,6 +2,10 @@
 
 English · [中文](CHANGELOG.zh-CN.md)
 
+## [v2.2] — 2026-11-30
+
+1. On the Yuan blue-and-white dish, the mandarin fish now beats its near pectoral fin (1:35–1:46).
+
 ## [v2.1] — 2026-11-30
 
 1. Rework the handoff in the Yangliuqing print (1:48–1:53). The carp settles into the child’s palm before three fingertips close around its gill. As it swims away, the palm opens and the pale rectangle around the hand disappears.
@@ -115,3 +119,5 @@ English · [中文](CHANGELOG.zh-CN.md)
 [v2.0]: https://github.com/YizukiAme/fish6000/compare/v1.8...v2.0
 
 [v2.1]: https://github.com/YizukiAme/fish6000/compare/v2.0...v2.1
+
+[v2.2]: https://github.com/YizukiAme/fish6000/compare/v2.1...v2.2

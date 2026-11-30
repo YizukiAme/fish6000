@@ -585,7 +585,7 @@ function firedYuanEye(c,pose,strength){
 function yuanBrushFish(c,p,rgb,alpha,shapeOnly,finTime=TREAL) {
   const L=p.L, s=L/1000;
   const ink=a=>'rgba('+rgb[0]+','+rgb[1]+','+rgb[2]+','+(a*alpha)+')';
-  const activeFin=globalThis.BLUE_REVIEW_FIN==='A'?'A':'B';
+  const activeFin=globalThis.BLUE_REVIEW_FIN==='B'?'B':'A';
   let paintingFin=null;
   const pulse=smooth(95.0,96.15,finTime)*(1-smooth(104.8,106.3,finTime));
   const phase=(finTime-95.2)*4.3;

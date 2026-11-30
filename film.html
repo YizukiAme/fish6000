@@ -5,7 +5,7 @@
 <canvas id="cv" width="1920" height="1080"></canvas>
 <script>
 "use strict";
-globalThis.BLUE_REVIEW_FIN = "B";
+globalThis.BLUE_REVIEW_FIN = "A";
 // 《一条鱼，游过六千年》 —— 全片
 // 每一帧都是 t 的纯函数
 const W=1920,H=1080;
@@ -645,7 +645,7 @@ function firedYuanEye(c,pose,strength){
 function yuanBrushFish(c,p,rgb,alpha,shapeOnly,finTime=TREAL) {
   const L=p.L, s=L/1000;
   const ink=a=>'rgba('+rgb[0]+','+rgb[1]+','+rgb[2]+','+(a*alpha)+')';
-  const activeFin=globalThis.BLUE_REVIEW_FIN==='A'?'A':'B';
+  const activeFin=globalThis.BLUE_REVIEW_FIN==='B'?'B':'A';
   let paintingFin=null;
   const pulse=smooth(95.0,96.15,finTime)*(1-smooth(104.8,106.3,finTime));
   const phase=(finTime-95.2)*4.3;
