@@ -2,6 +2,6 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "",
-  "buildCommand": "mkdir -p site/licenses && cp film.html site/index.html && cp score_film.m4a site/ && cp LICENSE site/LICENSE && cp licenses/* fonts/OFL-Yuji.txt site/licenses/",
+  "buildCommand": "mkdir -p site/licenses && cp film.html site/index.html && cp score_film.m4a site/ && cp LICENSE site/LICENSE && cp licenses/* site/licenses/",
   "outputDirectory": "site"
 }

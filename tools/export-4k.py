@@ -7,7 +7,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
-import time
+import sys
 
 here = Path(__file__).resolve().parent
 root = here.parent
@@ -87,5 +87,6 @@ def main():
     seek=['-ss',f'{args.first/FPS:.6f}'] if args.first else []
     ff(['-i',silent,*seek,'-i',audio,'-map','0:v:0','-map','1:a:0','-map_metadata','-1','-c','copy',
         '-t',f'{n/FPS:.6f}','-movflags','+faststart',tmp])
+    subprocess.run([sys.executable, str(here / 'attach-srgb.py'), str(tmp)], check=True)
     verify(tmp,n,audio=True);tmp.replace(out);print(out,flush=True)
 if __name__=='__main__':main()

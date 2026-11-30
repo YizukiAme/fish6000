@@ -143,13 +143,13 @@ function drawRimDiaper(c, reveal) {
     const ink = mask.getContext('2d');
     ink.setTransform(MS, 0, 0, MS, MH, MH);
     ink.lineCap = 'round'; ink.lineJoin = 'round';
-    const count = 48;
+    const count = 46;
     const step = 2 * Math.PI / count;
     const pitch = R * .927 * step;
     const halfHeight = R * .0400;
     function station(i) {
       // Measured in cells. A periodic displacement guarantees a clean seam.
-      return i + .025 * Math.sin(3 * i * step) + .016 * Math.cos(8 * i * step);
+      return i + .081*Math.sin(3*i*step) + .046*Math.cos(8*i*step) + .029*Math.sin(13*i*step);
     }
     function point(i, u, h) {
       const angle = -Math.PI / 2 + (station(i) + (station(i+1) - station(i)) * u) * step;
@@ -158,9 +158,12 @@ function drawRimDiaper(c, reveal) {
     }
     function lobe(i, u) {
       // Round the turn at the crown and leave the long sides almost straight.
-      const arc = Math.sin(Math.PI*u);
-      const shoulder = .071 * Math.sin(2*Math.PI*u) * Math.sin(i*.88);
-      return arc * (.68+.32*arc) + shoulder;
+      const peak=.49+.023*Math.sin(i*.83);
+      const slope=u<peak?u/peak:(1-u)/(1-peak);
+      // The two long brush strokes meet at a softened corner, with a different
+      // pitch on either side. The paper-thin reserve survives on the diagonals.
+      const shoulder=(1-Math.exp(-slope*5))*.026*Math.sin(Math.PI*u)*Math.sin(i*.88);
+      return slope-.045*Math.pow(slope,14)+shoulder;
     }
     function cord(i,u,side) {
       return point(i,u,lobe(i,u)*side*.93);
@@ -176,8 +179,12 @@ function drawRimDiaper(c, reveal) {
       for (const side of [-1,1]) {
         const pts=[];
         for(let j=0;j<=24;j++) pts.push(cord(i,j/24,side));
-        brush(pts,1.26+.12*Math.sin(i*1.72+side),.9);
-        brush(pts.map((_,j)=>point(i,j/24,lobe(i,j/24)*side*.93-side*.20)),.57,.80);
+        brush(pts,1.13+.15*Math.sin(i*1.72+side),.94);
+        const inner=pts.map((_,j)=>{
+          const u=j/24;
+          return point(i,.086+.828*u,lobe(i,u)*side*(.694+.018*Math.sin(i*1.31)));
+        });
+        brush(inner,.64,.86);
       }
     }
     for (let i=0;i<count;i++) {
@@ -190,25 +197,22 @@ function drawRimDiaper(c, reveal) {
       // leaves the fattened outer end of each mark darker than its root.
       const u=.5+.011*Math.sin(i*1.12), angle=-Math.PI/2+(station(i)+(station(i+1)-station(i))*u)*step;
       ink.save(); ink.translate(...point(i,u,.012*Math.sin(i)));
-      ink.rotate(angle+Math.PI/2+.06*Math.cos(i*1.81));
+      ink.rotate(angle+Math.PI/2+.095*Math.cos(i*1.81));
       ink.scale(pitch/32,halfHeight/9.7);
       for (const [dx,dy] of [[-1,-1],[1,-1],[-1,1],[1,1]]) {
         ink.save(); ink.scale(dx,dy);
         const breadth=1+.075*Math.sin(i*.9+dx+3*dy);
         ink.scale(breadth,1/breadth);
-        ink.beginPath(); ink.moveTo(.32,.18);
-        ink.bezierCurveTo(1.86,-.34,3.17,.77,4.62,.56);
-        ink.bezierCurveTo(7.03,.69,7.28,2.75,5.77,3.80);
-        ink.bezierCurveTo(4.21,5.03,1.83,3.90,1.60,2.57);
-        ink.quadraticCurveTo(1.93,1.42,.32,.18);
-        ink.fillStyle='rgba(0,0,0,'+(.91+.08*Math.sin(i+.58*dx*dy))+')'; ink.fill();
-        // A flick through the loaded head leaves a tapered fleck of white.
-        ink.save(); ink.globalCompositeOperation='destination-out';
-        ink.beginPath(); ink.moveTo(2.44,1.55); ink.quadraticCurveTo(4.82,.92,5.80,2.25);
-        ink.quadraticCurveTo(4.14,2.28,2.44,1.55); ink.fill(); ink.restore();
+        ink.beginPath(); ink.moveTo(1.04,.47);
+        ink.bezierCurveTo(2.39,.18,3.18,.71,3.49,1.47);
+        ink.bezierCurveTo(4.58,2.54,6.06,2.08,7.22,1.92);
+        ink.bezierCurveTo(6.94,2.87,6.17,3.81,5.24,4.06);
+        ink.bezierCurveTo(3.48,4.62,2.28,3.85,2.24,2.72);
+        ink.quadraticCurveTo(2.86,1.58,1.04,.47);
+        ink.fillStyle='rgba(0,0,0,'+(.88+.10*Math.sin(i+.58*dx*dy))+')';ink.fill();
         ink.restore();
       }
-      ink.beginPath(); ink.ellipse(0,0,.76,.65,0,0,Math.PI*2); ink.fill();
+      ink.beginPath(); ink.ellipse(.18,-.05,.93,.83,-.3,0,Math.PI*2); ink.fill();
       ink.restore();
       // Short leaf-like dabs between touching diamonds, below each rule.
       for (const dir of [-1,1]) {
@@ -286,14 +290,19 @@ function wareDecoration(c,t) {
   };
   function foldedLeaf(x,y,angle,sx,sy,tone){
     c.save();c.translate(x,y);c.rotate(angle);c.scale(sx,sy);
-    // 往前探的长叶，一侧的尖瓣翻回来压在深色叶心。
-    wash([0,0],[[4,-1,7,-4,9,-8],[11,-5,10,-3,12,-3],[17,-4,19,-10,23,-12],
-       [22,-9,21,-8,22,-6],[26,-8,26,-13,30,-14],[30,-11,28,-7,27,-5],
-       [36,-6,39,-4,45,-9],[42,-1,36,0,30,3],[24,5,22,5,18,5],
-       [19,7,22,7,22,9],[16,9,12,8,10,5],[9,10,4,11,3,11],[5,7,6,5,5,3],
-       [4,1,2,1,0,0]],tone,.62,.72);
-    reserve([3,1],[[12,1,18,-3,22,-3],[27,-4,33,-3,39,-6],[32,-2,31,-1,23,-.3],[18,.5,14,3,11,4],[10,2,6,1,3,1]],.63);
-    stem([11,1],[[16,1,20,-2,22,-2],[29,-4,31,-2,36,-4]],.46,.64);
+    // A compound leaf has a continuous rib, a turned cuff and three loaded
+    // lobes. Each hooked tip folds back into its own belly of cobalt.
+    wash([0,0],[[5,1,6,-5,10,-7],[12,-8,16,-8,18,-6],
+       [16,-6,14,-3,16,-3],[18,-2,20,-4,21,-7],
+       [23,-11,26,-13,32,-12],[28,-9,24,-6,27,-5],
+       [32,-6,37,-8,46,-8],[39,-5,38,-1,32,1],
+       [29,2,26,2,23,1],[23,3,26,5,29,5],
+       [25,8,18,8,15,4],[13,5,13,9,16,10],
+       [11,12,7,10,7,6],[6,3,3,1,0,0]],tone,.58,.70);
+    reserve([3,1],[[12,1,17,-3,22,-2],[27,-3,35,-5,40,-6],
+       [32,-2,29,-.8,23,-.3],[18,1,15,3,12,3],[10,2,7,1,3,1]],.68);
+    reserve([9,-.6],[[8,-3,12,-6,15,-6],[13,-4,11,-2,12,-.1],[11,1,10,.7,9,-.6]],.52);
+    stem([17,.2],[[22,-2,27,-2,31,-3]],.64,.61);
     c.restore();
   }
   function curlBud(x,y,turn,scale){
@@ -315,24 +324,30 @@ function wareDecoration(c,t) {
   function tipPetal(bx,by,tx,ty,width,hook,shade) {
     const dx=tx-bx,dy=ty-by,l=Math.hypot(dx,dy),nx=-dy/l,ny=dx/l;
     const p=(u,w)=>[bx+u*dx+nx*w,by+u*dy+ny*w];
-    const tip=p(1,hook),q=p(.74,hook*.52);
-    wash([bx,by],[[...p(.20,-width*.84),...p(.66,-width*1.14),...tip],
-       [...p(.75,width*.64+hook*.47),...p(.31,width*1.17),...p(.04,width*.22)],
-       [...p(-.02,.5),...p(-.015,-.4),bx,by]],shade,.45,1.40);
-    reserve(p(.16,-width*.14),[[...p(.37,-width*.47),...p(.67,-width*.09),...q],
-       [...p(.58,-width*.14),...p(.40,-width*.13),...p(.16,-width*.14)]],.61);
+    const tip=p(1,hook);
+    wash([bx,by],[[...p(.20,-width*.74),...p(.64,-width*1.23),...p(.82,-width*.61)],
+       [...p(.91,-width*.32),...p(.89,hook*.82),...tip],
+       [...p(.72,width*.33+hook*.60),...p(.58,width*.99),...p(.30,width*.64)],
+       [...p(.16,width*.5),...p(.04,width*.15),bx,by]],shade,.58,.97);
+    // Blue pools in the turning lip around a narrower, tapered glaze reserve.
+    reserve(p(.19,-width*.13),[[...p(.45,-width*.59),...p(.63,-width*.54),...p(.81,-width*.23)],
+       [...p(.64,-width*.39),...p(.42,-width*.24),...p(.19,-width*.13)]],.68);
   }
   function blossom(x,y,angle,sx,sy,phase) {
     c.save();c.translate(x,y);c.rotate(angle);c.scale(sx,sy);
-    const petals=[[-4,4,-27,1,5.8,-2,.78],[-5,2,-27,-10,6.2,.8,.87],
-     [-3,1,-22,-19,6.6,-1.7,.92],[-2,1,-13,-24,7.0,-.7,.87],[0,-1,-2,-29,7.4,-2.2,.96],
-     [1,0,9,-24,5.9,.5,.91],[2,1,18,-20,6.5,1.9,.88],[4,0,26,-11,5.6,2,.82],
-     [5,2,29,-3,5.3,1.1,.92],[6,4,25,8,5.9,1.4,.87],[-6,4,-22,15,6.5,-1,.90],
-     [-2,6,-13,20,6.2,.95,.79],[3,6,4,22,5.8,.4,.83],[6,5,17,18,6.0,.6,.92]];
+    // Build overlapping tiers, with a larger folded lip towards the calyx.
+    // The flower's mass is asymmetric even at the full-plate viewing size.
+    const petals=[[-2,5,-24,14,8.1,1.5,.75],[-2,5,-32,3,7.5,3,.88],
+      [-3,4,-32,-6,8.2,1.8,.81],[-2,3,-27,-15,8.6,3.2,.92],
+      [-1,3,-21,-23,9.4,2.2,.92],[0,2,-8,-28,8.7,2.5,.89],
+      [1,1,1,-27,8.4,2.5,.96],[2,1,11,-24,7.9,3.1,.92],
+      [4,1,20,-18,8.2,3.8,.83],[5,3,28,-10,7.8,3.2,.93],
+      [5,5,28,1,7.2,3.2,.83],[5,7,21,10,7.2,2.5,.91],
+      [-3,7,-16,21,7.6,2.5,.86],[1,7,-5,22,7.3,1.5,.77],[4,7,10,19,7.1,2.8,.91]];
     for(let j=0;j<petals.length;j++){
       const [bx,by,tx,ty,w,h,d]=petals[j];
-      const change=.065*Math.sin(phase*2+j*2.1);
-      tipPetal(bx,by,tx*(1+change),ty*(1-change),w*(1+.8*change),h+phase*1.1,d-.035*Math.cos(j+phase));
+      const change=.091*Math.sin(phase*2+j*1.81);
+      tipPetal(bx,by,tx*(1+change)+phase*(2.2-.13*ty),ty*(1-change)-.14*phase*tx,w*(1+.9*change),h+phase*1.7+1.9*Math.sin(j*2.11+phase),d-.05*Math.cos(j+phase));
     }
     // 前瓣用偏心、翻转的杯状曲线分离花心，避免另一朵放射状图标。
     wash([-16,3],[[-18,-3,-11,-13,-7,-14],[-4,-15,-1,-11,-1,-7],
@@ -387,12 +402,20 @@ function wareDecoration(c,t) {
     sprout(.62,3,.65,.08,()=>curlBud(0,0,-.95,.55));
     sprout(.81,13,.74,.12,()=>foldedLeaf(0,0,.38,.72,.78,.93));
     sprout(.93,6,.86,.13,()=>plume(0,0,2.55,.56,.54));
+    // A few short strokes branching from the main vine fill the broad bays.
+    // The outer and inner sprays open in different directions around the bowl.
+    const bend=.9+.1*Math.sin(i*2.05);
+    vine(bx(.18,-8),[bx(.208,-2),bx(.232,0),bx(.25,2+bend)],clamp((open-.17)/.13),.96,.81);
+    sprout(.25,2+bend,.27,.085,()=>curlBud(0,0,-.34+.12*bend,.41));
+    vine(bx(.50,9),[bx(.526,13),bx(.515,21),bx(.54,23)],clamp((open-.48)/.11),1.0,.84);
+    sprout(.54,23,.56,.075,()=>curlBud(0,0,-.86,.44));
+    vine(bx(.73,15),[bx(.75,8),bx(.78,5),bx(.81,5)],clamp((open-.70)/.13),.96,.84);
+    sprout(.807,5,.80,.085,()=>plume(0,0,.52,.46,.48));
     const growth=smooth(.11,.31,open);
-    if(growth>0)node((.11+offset)*w,-.5,()=>blossom(0,0,tilt,size*growth*1.16,ys*growth*1.055,i%3-1));
+    if(growth>0)node((.11+offset)*w,-.5,()=>blossom(0,0,tilt,size*growth*1.16,ys*growth*1.055,[-.82,.63,-.24,.91,-.56,.37][i]));
   }
 }
-function renderInk(t){const c=ictx;c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';c.globalAlpha=1;c.clearRect(0,0,MW,MW);c.setTransform(MS,0,0,MS,MH,MH);
-  c.lineCap='round';c.lineJoin='round';c.strokeStyle='#000';c.fillStyle='#000';c.filter='none';
+function paintDishGround(c,t){
   wareDecoration(c,t);
 
   // 盘心的上下两丛带状叶与漂浮的莼、萍。坐标以整盘口沿半径为一。
@@ -406,12 +429,12 @@ function renderInk(t){const c=ictx;c.setTransform(1,0,0,1,0,0);c.globalComposite
     [-.093,-.128,-.515,-.215,-.476,-.287,-.421,.0115,.96],
     [-.077,-.105,-.504,-.271,-.426,-.327,-.369,.0130,.88],
     [-.061,-.093,-.457,-.285,-.371,-.367,-.312,.0137,.90],
-    [-.045,-.052,-.459,-.260,-.343,-.391,-.251,.0152,.99],
-    [-.028,-.040,-.422,-.232,-.338,-.361,-.210,.0123,.85],
+    [-.045,-.052,-.474,-.317,-.329,-.501,-.141,.0201,.98],
+    [-.028,-.030,-.404,-.265,-.281,-.436,-.169,.0141,.81],
     [-.010,-.016,-.442,-.169,-.336,-.263,-.223,.0145,.93],
     [.008,.004,-.455,.096,-.374,.175,-.285,.0127,.87],
     [.022,.029,-.427,.156,-.339,.279,-.229,.0141,.96],
-    [.041,.069,-.460,.235,-.359,.356,-.251,.0151,.87],
+    [.041,.069,-.476,.306,-.291,.435,-.146,.0191,.93],
     [.059,.104,-.471,.264,-.378,.366,-.31,.0116,.93],
     [.077,.14,-.50,.258,-.423,.331,-.368,.0143,.81],
     [.099,.155,-.53,.243,-.469,.294,-.425,.0120,.96],
@@ -426,6 +449,14 @@ function renderInk(t){const c=ictx;c.setTransform(1,0,0,1,0,0);c.globalComposite
       y3=-y3+.017*Math.cos(j*.73)+(j===6?.035:0);
       width*=1.04+.10*Math.cos(j*.87);
     }
+    // On the Topkapi dish the lateral openings are framed by the last long
+    // leaves of the upper and lower banks. Leave clear glaze between their tips.
+    if(j===4||j===9){
+      const end=bottom
+        ? (j===4 ? [.373,.229,.502,.012] : [-.355,.233,-.459,.102])
+        : (j===4 ? [-.375,-.228,-.485,-.075] : [.347,-.229,.474,-.063]);
+      [x2,y2,x3,y3]=end;width*=1.09;
+    }
     const start=TP+(bottom?1.00:1.34)+Math.abs(j-(bottom?4:7))*.064;
     const grown=smooth(start,start+1.44,t);if(grown<=0)return;
     const edge=[],other=[],crease=[];
@@ -436,13 +467,13 @@ function renderInk(t){const c=ictx;c.setTransform(1,0,0,1,0,0);c.globalComposite
       const dx=z*z*(x1-x0)+2*z*u*(x2-x1)+u*u*(x3-x2);
       const dy=z*z*(y1-y0)+2*z*u*(y2-y1)+u*u*(y3-y2);
       const q=Math.hypot(dx,dy),nx=-dy/q,ny=dx/q;
-      const w=width*(.12*(1-u)+Math.pow(Math.sin(Math.PI*Math.pow(u,.86)),.82));
-      const fold=1-.24*Math.exp(-Math.pow((u-(.53+.10*Math.cos(j)))/.14,2));
+      const w=width*(.15*(1-u)+Math.pow(Math.sin(Math.PI*Math.pow(u,.78+.17*Math.sin(j*.9))),.86));
+      const fold=1-.36*Math.exp(-Math.pow((u-(.53+.10*Math.cos(j)))/.14,2));
       edge.push([x+w*nx,y+w*ny]);other.push([x-w*(.57+.21*u)*fold*nx,y-w*(.57+.21*u)*fold*ny]);crease.push([x+w*.37*nx,y+w*.37*ny]);
     }
     c.save();c.beginPath();edge.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));other.slice().reverse().forEach(([x,y])=>c.lineTo(x,y));c.closePath();
     c.globalAlpha=tone;c.fill();c.globalAlpha=.65;c.lineWidth=.0016;c.stroke();
-    if(j%4===1||j%5===2){c.globalCompositeOperation='destination-out';c.globalAlpha=.68;c.lineWidth=.0019;
+    if(j%4===1||j%5===2||j===4||j===9){c.globalCompositeOperation='destination-out';c.globalAlpha=.72;c.lineWidth=(j===4||j===9)?.0035:.0024;
       c.beginPath();crease.slice(3,-4).forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.stroke();}
     c.restore();
   }
@@ -450,6 +481,22 @@ function renderInk(t){const c=ictx;c.setTransform(1,0,0,1,0,0);c.globalComposite
   paintBlade([-.003,-.009,-.457,-.056,-.357,-.110,-.269,.0132,.91],16,false);
   paintBlade([.003,.001,-.465,.051,-.371,.064,-.302,.0089,.76],18,false);
   paintBlade([.009,.012,-.478,.081,-.344,.121,-.284,.0117,.85],17,true);
+  // Fine stems run between the floating leaves, with the irregular S-turns
+  // of a single brush. They stay behind the plant heads and clear of the fish.
+  const stalks=[
+    [[-.069,-.211],[-.04,-.238,-.053,-.244,-.041,-.250],[-.027,-.254,-.048,-.266,-.03,-.266],[-.017,-.264,-.018,-.286,-.003,-.288]],
+    [[-.033,-.264],[-.010,-.233,.003,-.257,.023,-.249],[.04,-.239,.027,-.226,.057,-.233],[.080,-.242,.084,-.217,.102,-.223],[.115,-.231,.117,-.222,.129,-.216]],
+    [[-.150,.211],[-.157,.242,-.117,.223,-.115,.244],[-.122,.263,-.097,.234,-.094,.255],[-.091,.271,-.075,.25,-.073,.282]],
+    [[.498,.139],[.476,.15,.49,.165,.509,.159],[.532,.15,.52,.178,.537,.181],[.557,.185,.526,.215,.476,.242]],
+    [[-.501,.14],[-.517,.123,-.526,.126,-.524,.113],[-.523,.087,-.546,.102,-.536,.077],[-.534,.070,-.525,.062,-.532,.059]]
+  ];
+  for(let j=0;j<stalks.length;j++){
+    const opacity=smooth(TP+2.66+j*.15,TP+3.51+j*.17,t);
+    if(!opacity)continue;
+    c.save();c.globalAlpha=.78*opacity;c.lineWidth=.0037;c.beginPath();c.moveTo(...stalks[j][0]);
+    for(const arc of stalks[j].slice(1))c.bezierCurveTo(...arc);
+    c.stroke();c.restore();
+  }
   // Closed leaf pads are pulled by a fine, hooked pedicel. Each has a different
   // contour, a few reserved veins, and a wetter grey-blue lower lobe.
   function waterleaf(x,y,r,angle,aspect,kind,index){
@@ -464,18 +511,43 @@ function renderInk(t){const c=ictx;c.setTransform(1,0,0,1,0,0);c.globalComposite
       c.globalCompositeOperation='destination-out';c.globalAlpha=.76;c.lineWidth=.048;
       c.beginPath();c.moveTo(-.73,.43);c.quadraticCurveTo(.12,.05,.59,-.65);c.stroke();c.restore();return;
     }
+    if(kind===2){
+      // The round specks on this dish include scalloped rosettes, not just pads.
+      const lobeCount=index%2?8:7;
+      const tauRose=2*Math.PI/lobeCount;
+      const pos=(u,radius)=>[radius*Math.cos(u),radius*Math.sin(u)];
+      c.beginPath();
+      for(let j=0;j<lobeCount;j++){
+        const a=j*tauRose, next=(j+1)*tauRose, mid=(a+next)*.5;
+        const variation=1+.06*Math.sin(j*1.77+index);
+        if(!j)c.moveTo(...pos(a,.79));
+        c.bezierCurveTo(...pos(a+.05,1.03*variation),...pos(mid-.05,1.15*variation),...pos(mid+.04,1.02*variation));
+        c.quadraticCurveTo(...pos(next-.04,1.06*variation),...pos(next,.79));
+      }
+      c.closePath();c.globalAlpha=.81;c.fill();c.globalAlpha=.93;c.lineWidth=.092;c.stroke();
+      c.lineCap='round';
+      for(let j=0;j<lobeCount;j++){
+        const a=(j+.57)*tauRose;
+        c.beginPath();c.moveTo(...pos(a-.38,.24));c.quadraticCurveTo(...pos(a+.31,.53),...pos(a,.77));
+        c.globalAlpha=.67;c.lineWidth=(j%3===0?.133:.089);c.stroke();
+      }
+      c.globalAlpha=.80;c.beginPath();c.ellipse(-.10,.05,.20,.16,.4,0,Math.PI*2);c.fill();
+      c.restore();return;
+    }
     const leaf=new Path2D();
     leaf.moveTo(-.31,.20);leaf.bezierCurveTo(-.64,.19,-1.04,.29,-1.05,-.05);
     leaf.bezierCurveTo(-1.11,-.67,-.58,-1.09,.04,-.98);
     leaf.bezierCurveTo(.46,-1.06,.94,-.57,1,-.11);leaf.bezierCurveTo(1.12,.42,.66,.93,.24,.93);
     leaf.bezierCurveTo(-.38,1.04,-.75,.83,-.94,.58);leaf.quadraticCurveTo(-.88,.43,-.31,.20);
-    c.globalAlpha=tone;c.fill(leaf);c.globalAlpha=.90;c.lineWidth=.055;c.stroke(leaf);
+    c.globalAlpha=tone*.85;c.fill(leaf);c.globalAlpha=.92;c.lineWidth=.084;c.stroke(leaf);
     c.beginPath();c.moveTo(-.33,.22);c.bezierCurveTo(-.88,.34,-1.56,.37,-1.49,.76);c.quadraticCurveTo(-1.43,.97,-1.20,.86);
     c.globalAlpha=.83;c.lineWidth=.065;c.stroke();
     c.save();c.clip(leaf);
     c.globalAlpha=.48;c.beginPath();c.moveTo(-.94,.47);c.bezierCurveTo(-.63,.89,.23,.9,.84,.35);
     c.bezierCurveTo(.69,1.21,-.34,1.25,-.94,.72);c.closePath();c.fill();
-    c.globalAlpha=.47;c.lineWidth=.047;c.beginPath();c.moveTo(.15,-.9);c.bezierCurveTo(.51,-.82,.71,-.45,.72,-.26);c.stroke();
+    c.globalAlpha=.78;c.lineWidth=.105;c.beginPath();c.moveTo(-.67,.31);
+    c.bezierCurveTo(-.33,.41,.24,.26,.53,-.06);c.quadraticCurveTo(.71,-.27,.62,-.48);c.stroke();
+    c.globalAlpha=.53;c.lineWidth=.069;c.beginPath();c.moveTo(.15,-.9);c.bezierCurveTo(.51,-.82,.71,-.45,.72,-.26);c.stroke();
     c.globalCompositeOperation='destination-out';c.globalAlpha=.64;
     for(let k=0;k<4;k++){
       const a=[-.85,-.38,.29,.67][k];
@@ -486,18 +558,18 @@ function renderInk(t){const c=ictx;c.setTransform(1,0,0,1,0,0);c.globalComposite
     c.restore();c.restore();
   }
   const pads=[
-    [-.294,-.458,.039,-.68,1.02,0],[-.394,-.372,.047,-.45,1.07,0],[-.455,-.284,.044,.26,1.18,0],
+    [-.294,-.458,.039,-.68,1.02,0],[-.394,-.372,.047,-.45,1.07,0],[-.455,-.284,.044,.26,1.02,2],
     [-.496,-.177,.051,.42,1.18,0],[-.518,-.094,.019,.42,.76,1],
     [-.501,.14,.050,-.68,1.16,0],[-.462,.255,.049,1.01,.98,0],[-.407,.354,.036,-.23,1.10,1],
-    [-.322,.452,.034,-1.16,.88,0],[-.183,.483,.02,.14,.83,1],
-    [.317,-.443,.040,2.78,.91,0],[.409,-.341,.049,-2.88,1.08,0],[.493,-.233,.044,-1.72,1.15,0],
+    [-.322,.452,.034,-1.16,.88,2],[-.183,.483,.02,.14,.83,1],
+    [.317,-.443,.040,2.78,.98,2],[.409,-.341,.049,-2.88,1.08,0],[.493,-.233,.044,-1.72,1.15,0],
     [.511,-.12,.03,-.47,.91,1],[.498,.139,.051,-2.37,1.04,0],[.476,.242,.047,-2.47,1.17,0],
-    [.401,.351,.045,1.57,1.08,0],[.300,.451,.033,.2,.87,1],
-    [-.27,-.169,.024,-.64,.94,1],[-.067,-.205,.034,.65,.87,0],[.129,-.216,.022,1.43,.67,1],
-    [-.15,.211,.047,-.8,.82,0],[-.073,.282,.029,1.1,.89,0],[.037,.243,.036,-.71,.92,0]
+    [.401,.351,.045,1.57,1.04,2],[.300,.451,.033,.2,.87,1],
+    [-.27,-.169,.032,-.64,.94,2],[-.067,-.205,.034,.65,.87,0],[.129,-.216,.022,1.43,.67,1],
+    [-.15,.211,.044,-.8,.92,2],[-.073,.282,.029,1.1,.89,0],[.037,.243,.036,-.71,.92,0],[-.003,-.288,.038,-1.15,.92,0]
   ];
   pads.forEach((p,i)=>waterleaf(...p,i));
-  const sprigs=[[-.35,-.20,.020,-.35],[.278,-.160,.022,-1],[-.37,.177,.016,.1],[.305,.20,.023,.18],[.035,-.23,.017,-.3],[-.224,.16,.014,.1]];
+  const sprigs=[[-.35,-.20,.020,-.35],[.278,-.160,.022,-1],[-.37,.177,.016,.1],[.305,.20,.023,.18],[.035,-.23,.017,-.3],[-.224,.16,.014,.1],[-.36,.325,.022,-.66],[.231,.42,.019,.42],[-.048,-.365,.020,-.73],[.438,-.034,.018,.58]];
   sprigs.forEach(([x,y,r,angle],i)=>{
     const grown=smooth(TP+3.17+i*.09,TP+3.91+i*.09,t);if(!grown)return;
     c.save();c.translate(x,y);c.rotate(angle);c.scale(r*grown,r*grown);
@@ -505,18 +577,35 @@ function renderInk(t){const c=ictx;c.setTransform(1,0,0,1,0,0);c.globalComposite
     c.lineWidth=.075;c.globalAlpha=.81;c.beginPath();c.moveTo(.14,.64);c.quadraticCurveTo(.45,1.12,.73,1.08);c.stroke();
     for(let j=0;j<5;j++){
       c.save();c.rotate(spread[j][0]);c.scale(1,spread[j][1]);c.globalAlpha=[.91,.74,.86,.96,.78][j];
-      c.beginPath();c.moveTo(0,.1);c.bezierCurveTo(-.25,-.1,-.40,-.66,-.13,-.98);c.quadraticCurveTo(.17,-1.17,.29,-.83);c.quadraticCurveTo(.33,-.41,0,.1);c.fill();c.restore();
+      c.beginPath();c.moveTo(0,.1);c.bezierCurveTo(-.17,-.26,-.52,-.48,-.42,-.86);c.bezierCurveTo(-.36,-1.25,.17,-1.27,.28,-.97);c.quadraticCurveTo(.66,-.82,.38,-.47);c.quadraticCurveTo(.21,-.28,0,.1);c.fill();c.restore();
     }
     c.restore();
   });
   c.restore();
+}
+let firedGround;
+function renderInk(t){
+  const c=ictx;
+  c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';c.globalAlpha=1;c.filter='none';
+  c.clearRect(0,0,MW,MW);
+  const setup=g=>{
+    g.setTransform(MS,0,0,MS,MH,MH);g.lineCap='round';g.lineJoin='round';g.strokeStyle=g.fillStyle='#000';
+  };
+  if(t>=TP+5.15){
+    if(!firedGround){
+      firedGround=mk(MW,MW);const g=firedGround.getContext('2d');setup(g);paintDishGround(g,TP+5.15);
+    }
+    c.drawImage(firedGround,0,0);setup(c);
+  }else{
+    setup(c);paintDishGround(c,t);
+  }
   // 鱼一碰到盘面，盘上的那部分就是画在釉坯上的钴料（和盘上别的纹样同一种墨色），一直到它定住、入窑；所以定住那一刻不会再变样
   if(t>=T_INSIDE){
     c.setTransform(MS,0,0,MS,MH-MS*PCX,MH-MS*PCY);
     const pose=fishPose(hero,Math.min(t,T_LEAVE)),ga=.16+.84*(1-smooth(T_LEAVE,T_LEAVE+.40,t));
     const pet=nibPetal(Math.min(t,T_LEAVE),pose);
     c.save();petalInk(c,pet.x,pet.y,pet.rot,pet.s,[0,0,0],1,.76);
-    c.globalAlpha=ga;drawYuan(c,pose,[0,0,0],1,1.5*MS);yuanLipOver(c,pose,[0,0,0]);c.restore();}
+    c.globalAlpha=ga;drawYuan(c,pose,[0,0,0],1,1.5*MS,Math.min(TREAL,T6+T_LEAVE+D5+DE));yuanLipOver(c,pose,[0,0,0]);c.restore();}
 }
 const COBNOISE=(()=>{const c=mk(MW,MW);const x=c.getContext('2d');const img=x.createImageData(MW,MW);const n0=noise2(70,7,7),n1=noise2(71,26,26),n2=noise2(72,110,110);const s0=MW/7,s1=MW/26,s2=MW/110;
   for(let y=0;y<MW;y++)for(let xx=0;xx<MW;xx++){const v=n0(xx/s0,y/s0)*0.3+n1(xx/s1,y/s1)*0.42+n2(xx/s2,y/s2)*0.28;img.data[(y*MW+xx)*4+3]=255*clamp(0.5+v*0.62,0,1);}x.putImageData(img,0,0);return c;})();
@@ -557,9 +646,30 @@ function drawPlate(t,cx,cy,z){
     fishOn=Math.hypot(pet.x-cx,pet.y-cy)<R+pet.s*1.45 || travel.sp.some(q=>Math.hypot(q.x-cx,q.y-cy)<R+12);}
   if(t>=TP||fishOn){renderInk(t);colorizeInk(rgba(mixA(RAW,BLUE,cp),1));
     ctx.save();ctx.beginPath();ctx.arc(cx,cy,R-1,0,7);ctx.clip();
-    if(cp>0.01){ctx.globalAlpha=0.42*cp;ctx.filter=`blur(${(2.6*z).toFixed(1)}px)`;ctx.drawImage(COL,cx-260,cy-260,520,520);ctx.filter='none';}   // 晕散：钴料在釉里化开一圈
-    ctx.globalAlpha=0.94;ctx.globalCompositeOperation='multiply';if(cp>0.01)ctx.filter=`blur(${(0.45*z*cp).toFixed(2)}px)`;ctx.drawImage(COL,cx-260,cy-260,520,520);ctx.filter='none';ctx.globalAlpha=1;
-    if(cp>0.01){cobaltEdge();ctx.globalAlpha=0.42*cp;ctx.filter=`blur(${(0.35*z).toFixed(2)}px)`;ctx.drawImage(EDG,cx-260,cy-260,520,520);ctx.filter='none';ctx.globalAlpha=1;}
+    if(cp>0.01){
+      // The softer blue follows pigment loading. Keep fine reserves between strokes open.
+      spx.setTransform(1,0,0,1,0,0);spx.globalAlpha=1;spx.filter='none';
+      spx.globalCompositeOperation='source-over';spx.clearRect(0,0,MW,MW);
+      spx.drawImage(COL,0,0);
+      spx.globalCompositeOperation='destination-in';spx.drawImage(INK,0,0);
+      spx.globalCompositeOperation='source-over';
+      ctx.globalAlpha=.32*cp;
+      ctx.filter=`blur(${(1.65*z).toFixed(2)}px)`;
+      ctx.drawImage(SPKC,cx-260,cy-260,520,520);ctx.filter='none';
+    }
+    ctx.globalAlpha=.94;ctx.globalCompositeOperation='multiply';
+    if(cp>0.01)ctx.filter=`blur(${(.19*z*cp).toFixed(2)}px)`;
+    ctx.drawImage(COL,cx-260,cy-260,520,520);ctx.filter='none';ctx.globalAlpha=1;
+    if(cp>0.01){
+      cobaltEdge();ctx.globalAlpha=.42*cp;
+      ctx.drawImage(EDG,cx-260,cy-260,520,520);ctx.globalAlpha=1;
+    }
+    // The central fish and leaves carry a second charge of cobalt in the full strokes.
+    if(cp>0.01){
+      ctx.save();ctx.beginPath();ctx.arc(cx,cy,R*.61,0,Math.PI*2);ctx.clip();
+      ctx.globalCompositeOperation='multiply';ctx.globalAlpha=.47*cp;
+      ctx.drawImage(SPKC,cx-260,cy-260,520,520);ctx.restore();
+    }
     if(cp>0.01){
       ctx.save();ctx.beginPath();ctx.arc(cx,cy,R*.983,0,Math.PI*2);ctx.arc(cx,cy,R*.617,0,Math.PI*2,true);ctx.clip();
       ctx.globalCompositeOperation='multiply';ctx.globalAlpha=.42*cp;ctx.drawImage(COL,cx-260,cy-260,520,520);ctx.restore();
@@ -577,6 +687,11 @@ function drawPlate(t,cx,cy,z){
     if(cp>0.01){ensureSpeck();
       ctx.globalCompositeOperation='multiply';ctx.globalAlpha=0.55*cp;ctx.drawImage(maskInk(POOLM,'rgb(40,44,120)'),cx-260,cy-260,520,520);   // 积料处深下去
       ctx.globalCompositeOperation='source-over';ctx.globalAlpha=0.9*cp;ctx.filter=`blur(${(0.3*z).toFixed(2)}px)`;ctx.drawImage(maskInk(SPKM,'rgb(16,17,40)'),cx-260,cy-260,520,520);ctx.filter='none';ctx.globalAlpha=1;}
+    if(cp>0.001){
+      const atRest=fishPose(hero,Math.min(t,T_LEAVE));
+      const impression=.16+.84*(1-smooth(T_LEAVE,T_LEAVE+.40,t));
+      firedYuanEye(ctx,atRest,cp*impression*.85);
+    }
     ctx.restore();}
   if(glazeP>0&&glazeA>0.002){ctx.save();ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.clip();
     const drips=[[-150,26],[-60,18],[40,30],[120,20],[190,24],[-210,16]];

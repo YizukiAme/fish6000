@@ -69,4 +69,4 @@ ffmpeg -i film_silent.mp4 -i score_film.m4a -map 0:v:0 -map 1:a:0 -c copy -movfl
 
 代码以 [MIT](LICENSE) 许可发布。
 
-内嵌字体包括 [Noto Serif CJK SC](licenses/NotoSerifCJK-OFL.txt) 和 [DejaVu Sans Mono](licenses/DejaVu-LICENSE.txt) 的子集。年画题字「蓮年有餘」出自片冈佑之的[佑字 肅](https://github.com/Kinutafontfactory/Yuji)，采用 [SIL Open Font License 1.1](fonts/OFL-Yuji.txt)。
+内嵌字体是 [Noto Serif CJK SC](licenses/NotoSerifCJK-OFL.txt) 和 [DejaVu Sans Mono](licenses/DejaVu-LICENSE.txt) 的子集，各自遵循原许可证。片中的篆字取自[「開元小篆」](https://github.com/frankslin/kaiyuan-small-seal-font)的字形轮廓，版权归 Kaiyuan Small Seal Font Contributors，采用 SIL Open Font License 1.1，见[随包许可](licenses/OFL-KaiyuanSmallSeal.txt)。

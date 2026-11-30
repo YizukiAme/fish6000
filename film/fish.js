@@ -561,15 +561,44 @@ function yuanLipOver(c,p,rgb,al=1) {
   const pts=curvePts([[.002,.015],[.014,.020],[.027,.026],[.040,.032],[.048,.034]].map(q=>at(...q)),17);
   ribbon(c,pts,t=>L*(.00055+.0042*Math.sin(Math.PI*t)), 'rgba('+rgb[0]+','+rgb[1]+','+rgb[2]+','+al+')',47);
 }
-function yuanBrushFish(c,p,rgb,alpha,shapeOnly) {
+const YUAN_PUPIL=[[111,-54],[113,-59],[120,-60],[127,-58],[130,-53],[129,-47],
+  [126,-42],[120,-41],[115,-43],[111,-48]];
+function firedYuanEye(c,pose,strength){
+  // A loaded cobalt point pools inside the lighter eye ring. Use the same
+  // outline and spine as the underdrawing, including on the lifted fish.
+  const brush=(outline,color)=>{
+    const pts=outline.map(([x,y])=>{const p=spineAt(pose,x/1000),d=pose.L*y/1000;
+      return [p.x-p.nx*d,p.y-p.ny*d];});
+    const last=pts[pts.length-1];c.fillStyle=color;c.beginPath();
+    c.moveTo((last[0]+pts[0][0])/2,(last[1]+pts[0][1])/2);
+    pts.forEach(([x,y],i)=>{const next=pts[(i+1)%pts.length];
+      c.quadraticCurveTo(x,y,(x+next[0])/2,(y+next[1])/2);
+    });c.closePath();c.fill();
+  };
+  c.save();c.globalAlpha*=strength;
+  brush([[99,-53],[96,-46],[99,-37],[106,-30],[117,-27],[133,-28],
+    [143,-37],[146,-49],[144,-54],[142,-45],[136,-36],[126,-31],[111,-33],[101,-41]],'rgba(28,38,80,.74)');
+  brush([[102,-44],[108,-39],[121,-35],[134,-37],[141,-45],[138,-38],
+    [129,-32],[117,-31],[106,-35]],'rgba(72,89,123,.20)');
+  brush(YUAN_PUPIL,'#1c2854');c.restore();
+}
+function yuanBrushFish(c,p,rgb,alpha,shapeOnly,finTime=TREAL) {
   const L=p.L, s=L/1000;
   const ink=a=>'rgba('+rgb[0]+','+rgb[1]+','+rgb[2]+','+(a*alpha)+')';
-  let livingFin=false;
-  const pulse=smooth(95.0,96.15,TREAL)*(1-smooth(104.8,106.3,TREAL));
-  const turn=pulse*(.135*Math.sin((TREAL-95.2)*4.3)+.045*Math.sin((TREAL-95.2)*8.6-.52));
+  const activeFin=globalThis.BLUE_REVIEW_FIN==='A'?'A':'B';
+  let paintingFin=null;
+  const pulse=smooth(95.0,96.15,finTime)*(1-smooth(104.8,106.3,finTime));
+  const phase=(finTime-95.2)*4.3;
+  const turn=pulse*(Math.sin(phase)+.22*Math.sin(phase*2-.52));
   function at(x,y) {
-    if(livingFin && pulse){const dx=x-188,dy=y-91,angle=turn*smooth(0,55,dy);
-      x=188+dx*Math.cos(angle)-dy*Math.sin(angle);y=91+dy*Math.cos(angle)+dx*Math.sin(angle);}
+    if(paintingFin===activeFin && pulse){
+      const near=activeFin==='A',rootX=near?285:187,rootY=near?81:95;
+      const dx=x-rootX,dy=y-rootY;
+      const hinge=near?smooth(1,91,dx):smooth(2,56,dy);
+      const angle=(near?.204:.292)*turn*hinge;
+      x=rootX+dx*Math.cos(angle)-dy*Math.sin(angle);
+      y=rootY+dy*Math.cos(angle)+dx*Math.sin(angle);
+    }
     const u=clamp(x/1000),q=spineAt(p,u),ext=(x/1000-u)*L;
     return [q.x-q.tx*ext-q.nx*y*s,q.y-q.ty*ext-q.ny*y*s];
   }
@@ -593,126 +622,242 @@ function yuanBrushFish(c,p,rgb,alpha,shapeOnly) {
     ribbon(c,rail,t=>s*width*(.13+.87*Math.pow(Math.sin(Math.PI*t),.52))*(1+.09*Math.sin(8*t+.4*seed)),ink(strength),seed);
   }
   const top=[[-6,14],[10,5],[34,-26],[62,-55],[110,-82],[177,-113],[267,-136],[362,-141],[455,-123],[530,-100],[606,-68],[701,-42],[761,-37],[803,-38]];
-  const bottom=[[805,33],[760,48],[688,68],[626,95],[546,124],[465,145],[376,156],[297,149],[213,126],[144,101],[94,72],[54,54],[18,32],[-10,22]];
+  const bottom=[[834,53],[817,48],[803,44],[786,44],[760,48],[688,68],[626,95],[546,124],[465,145],[376,156],[297,149],[213,126],[144,101],[94,72],[54,54],[18,32],[-10,22]];
   const gape=[[-1,21],[11,25],[27,31],[40,35],[44,33],[28,26],[13,20],[2,16]];
-  const body=top.concat(bottom,gape);
+  const body=top.concat([[823,-24],[839,-19],[851,-14],[838,-5],[846,4],[830,11],[819,23]],bottom,gape);
   const tail=[[759,-28],[805,-37],[848,-65],[891,-87],[939,-91],[975,-72],[995,-40],[994,4],[974,30],[942,55],[904,66],[856,63],[817,48],[773,44]];
   const paired=[
     [[135,82],[148,99],[133,113],[122,137],[139,158],[171,168],[211,159],[238,146],[260,120],[225,103],[190,92]],
     [[354,126],[357,146],[381,171],[411,192],[446,202],[490,200],[501,188],[492,169],[469,144],[430,133]],
     [[672,77],[671,95],[702,111],[759,119],[802,113],[814,97],[801,79],[769,65],[725,62]],
   ];
+  // Each hard ray has its own foot, tip and load of cobalt. The web droops
+  // between them; the narrow porcelain reserves follow the lean of each ray.
   const dorsal=[
-    [[389,-128],[397,-177],[406,-236],[411,-205],[420,-169],[430,-132]],
-    [[421,-130],[426,-164],[433,-229],[439,-196],[451,-163],[459,-123]],
-    [[453,-121],[465,-169],[477,-226],[481,-190],[494,-145],[504,-114]],
-    [[498,-110],[506,-151],[520,-209],[525,-171],[539,-136],[549,-94]],
-    [[539,-95],[550,-137],[564,-188],[569,-155],[580,-118],[594,-78]],
-    [[581,-78],[600,-127],[610,-163],[616,-131],[628,-96],[636,-66]],
-    [[625,-64],[643,-100],[657,-147],[660,-114],[670,-82],[683,-57]],
-    [[671,-53],[691,-93],[705,-130],[709,-100],[718,-76],[730,-49]],
-    [[717,-46],[740,-87],[755,-116],[758,-91],[771,-66],[784,-43]],
+    [389,-127,401,-237,6.2,.84],[421,-125,429,-228,5.3,.75],
+    [457,-118,471,-224,6.5,.94],[496,-107,516,-210,5.7,.81],
+    [540,-93,562,-186,5.8,.78],[587,-75,607,-164,5.4,.85],
+    [631,-63,652,-149,4.8,.77],[677,-54,704,-128,5.6,.89],
+    [724,-47,750,-115,4.6,.79],[775,-38,796,-93,3.5,.69]
   ];
-  const fanBase=[[382,-128],[398,-157],[406,-222],[413,-176],[426,-168],[434,-213],[446,-170],[462,-168],[477,-211],[485,-169],[506,-151],[519,-196],[530,-154],[549,-137],[564,-180],[576,-135],[596,-122],[610,-156],[621,-118],[640,-103],[657,-138],[672,-108],[695,-94],[704,-123],[718,-95],[739,-85],[755,-108],[764,-86],[779,-86],[794,-96],[804,-84],[799,-60],[774,-34],[689,-31],[591,-65],[501,-92]];
+  const troughs=[23,16,26,22,17,20,17,15,19];
+  function webEdge(i) {
+    const [, ,x,y]=dorsal[i], [, ,tx,ty]=dorsal[i+1];
+    const depth=troughs[i];
+    return [[x,y],[lerp(x,tx,.17),lerp(y,ty,.17)+depth*.74],
+      [lerp(x,tx,.55),lerp(y,ty,.55)+depth],
+      [lerp(x,tx,.84),lerp(y,ty,.84)+depth*.59],[tx,ty]];
+  }
+  const fanBase=[[380,-122],[388,-157],[395,-204],dorsal[0].slice(2,4)];
+  for(let i=0;i<troughs.length;i++)fanBase.push(...webEdge(i).slice(1));
+  fanBase.push([802,-87],[795,-66],[779,-42],[750,-33],[625,-49],[510,-86]);
+  const pectoral=[[284,62],[311,51],[342,46],[377,43],[406,45],[430,52],
+    [441,65],[430,78],[400,90],[359,101],[321,104],[296,99],[282,88]];
   if(shapeOnly) {
     c.fillStyle=shapeOnly;
-    for(const pts of [body,tail,fanBase,...paired,...dorsal]){livingFin=pts===paired[0];c.beginPath();trace(pts,true);c.fill();}livingFin=false;
+    for(const pts of [body,tail,fanBase,...paired,pectoral]){
+      paintingFin=pts===paired[0]?'B':pts===pectoral?'A':null;
+      c.beginPath();trace(pts,true);c.fill();
+    }
     return;
   }
   c.save();c.lineJoin='round';c.lineCap='round';
-  fill(fanBase,.24);
-  for(let i=0;i<dorsal.length;i++){
-    const v=dorsal[i]; const [x,y]=v[2]; const [bx,by]=v[0];
-    fill(v,.41+(i%3)*.09);
-    pen([[bx,by],[(bx+x)/2+3,(by+y)/2+7],[x,y],[x+2,y+11]],7-(i%3)*.65,.94,19+i);
-    pen([[bx+12,by+2],[x+5,(by+y)/2+2],[x+1,y+19]],2.6,.77);
-  }
-  function rayPad(points,root,stops) {
-    fill(points,.54);c.save();c.beginPath();trace(points,true);c.clip();
-    for(let i=0;i<stops.length;i++){
-      const [dx,dy]=stops[i];const [ox,oy]=root;
-      pen([[ox-3,oy-1],[(ox+dx)*.5-3,(oy+dy)*.5-4],[dx,dy]],i%3===0?5.4:2.9,.68);
+  fill(fanBase,.062);
+  for(let i=0;i<troughs.length;i++){
+    const [bx,by,x,y,width,load]=dorsal[i], [nx,ny]=dorsal[i+1];
+    const edge=webEdge(i), [,left,bowl,right]=edge;
+    const gap=[.42,.29,.47,.36,.30,.44,.33,.48,.34][i];
+    const heel=[lerp(bx,nx,gap),lerp(by,ny,gap)+1];
+    // Ink clings to the rear face of each ray. The pale strip tapers out as
+    // it meets the scallop, just as the reserves disappear into the dark tips.
+    const sail=[left,bowl,right,[lerp(nx,right[0],.69),lerp(ny,right[1],.69)],
+      [nx,ny],[heel[0],heel[1]],[lerp(heel[0],left[0],.55)-2,lerp(heel[1],left[1],.55)]];
+    const webLoad=[.50,.57,.49,.55,.47,.51,.58,.46,.52][i];
+    const bodyward=c.createLinearGradient(...at(nx,ny),...at(...bowl));
+    bodyward.addColorStop(0,ink(webLoad*.65));
+    bodyward.addColorStop(.66,ink(webLoad*.86));
+    bodyward.addColorStop(1,ink(webLoad));
+    c.beginPath();trace(sail,true);c.fillStyle=bodyward;c.fill();
+    if(i===1||i===3||i===6||i===8){
+      const wetX=lerp(nx,heel[0],.30);
+      pen([[wetX,ny],[lerp(wetX,right[0],.54),lerp(ny,right[1],.54)],
+        [right[0]-1,right[1]+8]],i===3?3.7:2.7,.37,71+i);
     }
-    c.restore();pen(points.concat([points[0]]),3.1,.82);
+    const mid=[lerp(bx,x,.42)+2,lerp(by,y,.42)];
+    pen([[bx-2,by+4],mid,[lerp(bx,x,.76),lerp(by,y,.76)],[x,y]],width,load,19+i);
+    pen([edge[0],left,bowl,right],i===0||i===3?4.3:3.25,.66,40+i);
+    if(i===0||i===2||i===5||i===7)
+      pen([[bx+5,by-1],[mid[0]+3,mid[1]],[x-1,y+(i===2?18:28)]],2.5,.49,65+i);
   }
-  livingFin=true;rayPad(paired[0],[191,96],[[124,132],[128,145],[141,154],[153,160],[171,166],[190,160],[211,153],[229,145]]);
-  livingFin=false;rayPad(paired[1],[365,139],[[425,196],[441,198],[458,198],[475,198],[490,195],[500,187],[493,176]]);
-  rayPad(paired[2],[677,83],[[796,77],[808,86],[810,94],[807,102],[794,110],[778,115],[759,117]]);
-  fill(tail,.46);c.save();c.beginPath();trace(tail,true);c.clip();
+  fill([[766,-44],[781,-70],[795,-92],[802,-88],[798,-74],[787,-59],[779,-45]],.35);
+  pen([[774,-43],[786,-68],[796,-92]],3.7,.68,82);
+  // Pectoral rays start along a short curved insertion. In side view their
+  // visible shafts run alongside one another before fanning at the soft rim.
+  function rayPad(points,root,wash,rays,load) {
+    fill(points,wash);
+    c.save();c.beginPath();trace(points,true);c.clip();
+    for(const [sx,sy,mx,my,ex,ey,w,a] of rays)
+      pen([[sx,sy],[mx,my],[ex,ey]],w,a,30+sx+sy);
+    fill(load,.44);
+    c.restore();
+    pen(points.slice(0,Math.ceil(points.length*.58)),3.0,.62);
+    pen(points.slice(Math.floor(points.length*.47)).concat([points[0]]),2.1,.49);
+    pen(root,4.5,.76,89);
+  }
+  // The ventral fins lie behind the body. The belly is pale reserved glaze;
+  // an unmasked far root used to show through that glaze as a floating seam.
+  c.save();c.beginPath();c.rect(-1e5,-1e5,2e5,2e5);trace(body,true);c.clip('evenodd');
+  paintingFin='B';
+  rayPad(paired[0],[[151,99],[170,99],[186,96],[198,96]],.45,[
+    [171,99,147,113,125,133,4.1,.63],[182,98,148,120,128,144,5.4,.86],
+    [189,100,160,130,139,157,3.9,.74],[193,105,177,137,157,163,4.8,.86],
+    [201,109,191,140,178,166,3.0,.58],[211,113,205,139,197,159,3.3,.65],
+    [222,119,221,137,215,155,2,.53]
+  ],[[145,101],[169,91],[203,96],[213,111],[189,108],[173,109],[157,116]]);
+  paintingFin=null;
+  rayPad(paired[1],[[354,138],[366,148],[378,157]],.48,[
+    [356,139,371,160,401,185,3.3,.56],[361,139,383,169,419,193,5.1,.86],
+    [367,138,399,172,446,201,4.1,.77],[373,137,417,173,471,198,4.6,.79],
+    [386,139,426,170,490,193,3.2,.67],[399,139,450,166,496,184,2.6,.56]
+  ],[[351,136],[375,135],[389,143],[398,155],[381,149],[369,149]]);
+  c.restore();
+  // The small rear fin keeps its existing independent brushwork.
+  const rearStops=[[796,77],[808,86],[810,94],[807,102],[794,110],[778,115],[759,117]];
+  fill(paired[2],.41);
+  c.save();c.beginPath();trace(paired[2],true);c.clip();
+  for(let i=0;i<rearStops.length;i++){
+    const [dx,dy]=rearStops[i],u=i/(rearStops.length-1)-.5;
+    const start=[677+u*12,83+u*7];
+    const middle=[lerp(start[0],dx,.55)-2.2,lerp(start[1],dy,.55)-3.5];
+    pen([start,middle,[dx,dy]],i%3===0?4.35:2.85,.78,30+i);
+    if(i%3===1)pen([middle,[lerp(middle[0],dx,.6),lerp(middle[1],dy,.6)+2],[dx-2,dy+3]],1.5,.48,82+i);
+  }
+  c.restore();pen(paired[2].concat([paired[2][0]]),2.45,.85);
+  const tailWash=c.createLinearGradient(...at(744,0),...at(870,0));
+  for(const [pos,a] of [[0,0],[.40,.12],[.74,.34],[1,.46]])tailWash.addColorStop(pos,ink(a));
+  c.beginPath();trace(tail,true);c.fillStyle=tailWash;c.fill();c.save();c.beginPath();trace(tail,true);c.clip();
   fill([[762,-26],[820,-47],[865,-64],[922,-69],[963,-47],[948,-56],[900,-50],[843,-27],[797,-6]],.61);
+  // Short wet dabs collect toward the outside of the caudal fan. Three
+  // thin rays stay in the peduncle and get lost among the spots.
+  for(const rail of [
+    [[786,-21],[814,-25],[836,-38],[862,-45]],
+    [[810,-4],[831,-10],[851,-15]],
+    [[788,20],[814,22],[834,26],[851,27]]
+  ])pen(rail,2.1,.29,22);
   const tailRand=rng(922);
-  for(let i=0;i<67;i++){
-    const x=807+tailRand()*192,y=-80+tailRand()*142;
-    const size=2.1+tailRand()*6.5;
-    const pts=[[x-size,y],[x-1,y-size*.93],[x+size*.84,y-size*.5],[x+size*.55,y+size*.54],[x-1,y+size*.16]];
-    fill(pts,.34+tailRand()*.59);
-    if(i%5===0)pen([[x+1,y+2],[x+size,y+7],[x+size*1.54,y+8]],2.2,.77);
+  for(const [cx,cy,w,h,count] of [[842,-2,20,14,4],[865,-40,19,12,5],
+    [873,30,18,10,5],[896,-10,27,17,9],[918,-55,23,14,8],
+    [923,32,25,17,8],[956,-17,25,23,12],[974,-57,11,10,4]]){
+    for(let i=0;i<count;i++){
+      const x=cx+(tailRand()*2-1)*w,y=cy+(tailRand()*2-1)*h;
+      const a=3+tailRand()*7,b=2+tailRand()*5,k=(tailRand()-.45)*a;
+      fill([[x-a,y+b*.1],[x-a*.5+k,y-b*.7],[x+a*.45+k,y-b],
+        [x+a,y-b*.14],[x+a*.32,y+b*.14],[x+a*.18,y+b*.83],[x-a*.47,y+b*.6]],
+        .59+.33*tailRand());
+      if(i%4===1)fill([[x+a*.58,y+b*.62],[x+a*1.2,y+b*.24],
+        [x+a*1.36,y+b*.66],[x+a*.93,y+b*.95]],.51);
+    }
   }
-  for(const [a,b] of [[-37,-72],[-26,-52],[-11,-29],[5,-4],[14,20],[25,47]]){
-    pen([[790,a],[834,a+1],[881,b+4],[942,b]],3.6,.46);
-  }
-  c.restore();pen(tail.concat([tail[0]]),5.3,.8);
+  c.restore();pen(tail.slice(1,-1),5.3,.8);
 
-  const eye=at(121,-50);
   // Two porcelain reserves run round the gill, the second interrupted by a bony ridge.
   const reserves=[
-    [[192,-52],[203,-59],[200,-20],[195,12],[176,52],[149,69],[124,72],[150,63],[168,45],[179,24],[186,3]],
-    [[260,-67],[278,-50],[291,-11],[300,11],[283,45],[256,71],[213,90],[172,92],[200,81],[240,63],[263,40],[276,16],[272,-7],[264,-37]],
-    [[213,-26],[221,-37],[234,-44],[228,-30],[221,-20],[219,-7]],
+    [[180,-33],[184,-49],[191,-59],[202,-65],[198,-48],[202,-26],[196,9],[183,34],[161,56],[135,68],[112,70],
+     [131,59],[150,46],[165,26],[178,3],[180,-24]],
+    [[254,-69],[273,-56],[286,-30],[293,-7],[294,7],[282,29],[267,48],
+     [273,34],[283,12],[281,-7],[272,-31],[261,-53]],
+    [[268,46],[252,63],[231,77],[207,87],[178,92],[162,91],
+     [189,85],[210,78],[231,66],[248,57]],
+    [[218,-40],[239,-53],[229,-37],[224,-26],[212,-14],[208,-7]],
   ];
   c.save();c.beginPath();trace(body,true);c.clip();c.beginPath();c.rect(-1e5,-1e5,2e5,2e5);
   for(const r of reserves)trace(r,true);
-  c.moveTo(eye[0]+s*17.4,eye[1]);c.arc(eye[0],eye[1],s*17.4,0,Math.PI*2);
+  // The eye and pectoral are held out of the shoulder wash. Otherwise the
+  // fin rays disappear where transparent cobalt is laid over a dark flank.
+  trace([[98,-54],[103,-67],[116,-72],[130,-69],[142,-60],[144,-48],
+    [137,-36],[124,-30],[110,-32],[100,-39]],true);
+  paintingFin='A';trace(pectoral,true);paintingFin=null;
   c.clip('evenodd');fill(body,.058);
   const dorsalGround=[[-4,14],[66,-62],[175,-120],[281,-148],[372,-150],[541,-116],[707,-54],[808,-45],[820,-3],[738,14],[622,23],[543,33],[449,31],[358,58],[266,52],[228,75],[139,85],[106,69],[69,47],[23,27]];
-  fill(dorsalGround,.49);
+  fill(dorsalGround,.24);
   c.save();c.beginPath();c.rect(-1e5,-1e5,2e5,2e5);
   for(const stroke of [
     [[69,-19],[94,8],[119,28],[125,38],[110,35],[84,13],[63,-11]],
     [[160,-37],[153,-10],[131,18],[123,24],[136,8],[149,-18]],
     [[226,-54],[239,-60],[258,-42],[269,-18],[258,-28],[248,-46]],
-    [[295,-96],[325,-99],[369,-93],[396,-84],[368,-85],[331,-92]],
-    [[357,-76],[395,-71],[436,-64],[470,-47],[438,-54],[401,-63]],
-    [[314,-43],[344,-47],[391,-34],[411,-22],[377,-28],[344,-38]],
-    [[420,-48],[474,-37],[510,-24],[555,-23],[518,-17],[465,-29]],
-    [[480,-13],[535,-9],[581,-14],[619,-12],[580,-6],[535,-2]],
-    [[578,-37],[607,-35],[624,-29],[596,-29]],
-    [[674,-17],[718,-23],[745,-25],[722,-17]],
+    [[313,-102],[324,-104],[336,-101],[344,-96],[334,-98],[323,-100]],
+    [[394,-70],[407,-69],[421,-63],[423,-60],[411,-63],[403,-65]],
+    [[488,-38],[496,-37],[507,-32],[512,-26],[506,-30],[497,-33]],
+    [[609,-18],[618,-20],[627,-19],[633,-16],[626,-17],[617,-17]],
   ]) trace(stroke,true);
   c.clip('evenodd');
-  // A firm edge of cobalt on the back dissolves in broken dabs across the flank.
-  fill([[-5,14],[10,4],[37,-32],[68,-67],[173,-117],[282,-145],[367,-147],[470,-131],[608,-72],[733,-51],[803,-44],[816,-6],[753,2],[679,0],[612,14],[549,19],[488,37],[411,31],[360,51],[287,58],[245,47],[187,54],[138,58],[98,37]],.56);
-  fill([[-5,14],[10,3],[36,-31],[70,-62],[147,-98],[248,-141],[352,-145],[452,-127],[560,-99],[629,-71],[746,-43],[801,-40],[813,-19],[749,-22],[676,-14],[611,-6],[546,6],[489,-1],[446,9],[383,11],[325,21],[300,-12],[280,-48],[255,-62],[228,-49],[209,-8],[195,40],[162,65],[132,84],[106,85],[105,62],[136,48],[147,24],[160,-2],[151,9],[123,32],[93,29],[61,1]],.87);
-  fill([[276,-88],[321,-116],[386,-111],[478,-90],[566,-54],[674,-31],[779,-34],[764,-18],[650,3],[560,-7],[479,-34],[409,-57],[339,-71]],.65);
+  // The loaded shoulder brush runs dry through the lower scale field.
+  // Its dark upper edge also breaks the regular spacing of the short light marks.
+  const shoulder=c.createLinearGradient(...at(426,-134),...at(426,53));
+  for(const [t,a] of [[0,.84],[.27,.69],[.55,.43],[.82,.16],[1,0]])
+    shoulder.addColorStop(t,ink(a));
+  c.beginPath();trace(dorsalGround,true);c.fillStyle=shoulder;c.fill();
+  fill([[-5,14],[10,4],[37,-32],[68,-67],[173,-117],[282,-145],[367,-147],[470,-131],[608,-72],[733,-51],[803,-44],[816,-6],[753,2],[679,0],[612,14],[549,19],[488,37],[411,31],[360,51],[287,58],[245,47],[187,54],[138,58],[98,37]],.21);
+  fill([[-5,14],[10,3],[36,-31],[70,-62],[147,-98],[248,-141],[352,-145],[452,-127],[560,-99],[629,-71],[746,-43],[801,-40],[813,-19],[749,-22],[676,-14],[611,-6],[546,6],[489,-1],[446,9],[383,11],[325,21],[300,-12],[280,-48],[255,-62],[228,-49],[209,-8],[195,40],[162,65],[132,84],[106,85],[105,62],[136,48],[147,24],[160,-2],[151,9],[123,32],[93,29],[61,1]],.32);
+  fill([[276,-88],[321,-116],[386,-111],[478,-90],[566,-54],[674,-31],[779,-34],[764,-18],[650,3],[560,-7],[479,-34],[409,-57],[339,-71]],.14);
   fill([[76,-53],[102,-82],[148,-106],[190,-111],[169,-72],[157,-48],[144,-23],[127,-6],[119,24],[101,27],[95,13],[112,-21]],.64);
   fill([[196,-54],[228,-64],[251,-63],[269,-24],[274,4],[260,32],[225,63],[179,82],[151,82],[168,72],[198,55],[211,35],[220,17],[207,11],[216,-1],[207,-12],[216,-22],[205,-28]],.82);
-  pen([[335,-114],[403,-105],[467,-80],[516,-65],[568,-46]],12,.61);
-  pen([[350,-70],[435,-44],[501,-27],[581,-18],[633,-20]],11,.68);
-  pen([[412,-31],[478,-18],[526,-11],[563,-13]],5,.58);
+  // The head takes a fuller brush; the soft edge ends above the gill.
+  fill([[3,13],[39,-32],[103,-79],[181,-111],[263,-131],[314,-135],
+    [298,-115],[269,-95],[212,-84],[172,-70],[137,-42],[110,-12],[89,16],
+    [101,36],[79,34],[48,23],[20,18]],.55);
+  fill([[261,-130],[361,-142],[448,-123],[544,-94],[625,-57],[711,-38],
+    [776,-37],[780,-30],[704,-28],[615,-43],[530,-73],[445,-99],[360,-119],[284,-120]],.64);
+  pen([[323,-109],[342,-116],[370,-113],[389,-106]],7.8,.47);
+  pen([[430,-92],[451,-90],[469,-81]],5.4,.51);
+  pen([[578,-56],[596,-52],[615,-43]],5.1,.36);
   c.restore();
   pen([[46,-16],[57,-7],[87,18],[102,27]],7.8,.60);
   pen([[164,-57],[163,-35],[154,-18],[143,3]],4.2,.72);
   pen([[247,-62],[259,-45],[267,-21]],4.1,.62);
-  // Vary the scale groups in density and tilt as they round the body.
-  const grain=rng(3891);
-  for(let row=0;row<5;row++){
-    const lo=[258,306,354,425,491][row],hi=[780,815,804,747,683][row];
-    for(let x=lo;x<hi;x+=17+grain()*15){
-      const y=2+row*12+13*Math.sin((x-179)/147)-27*(x-420)/400+(grain()-.5)*11;
-      if(row===4&&grain()<.42)continue;
-      const w=(3.4+grain()*7.1)*(1-row*.066),h=2.3+grain()*6.9;
-      if(grain()<.34){
-        fill([[x-w*.64,y],[x-w*.18,y-h*.68],[x+w*.49,y-h*.42],[x+w*.68,y+h*.08],[x+w*.23,y+h*.76],[x-w*.61,y+h*.36]],.45+grain()*.55);
-      }else{
-        fill([[x-w,y-1],[x-w*.2,y-2],[x+w,y-h*.49],[x+w*.35,y+h*.45],[x-w*.15,y+h],[x-w*.53,y+h*.25]],.45+grain()*.55);
-      }
-    }
+  // Groups of iron-rich dabs break up the shoulder wash. Some are a
+  // broken crescent, others a wet heel followed by a small second touch.
+  const spotGroups=[
+    [321,-70,17,16,.23,1],[352,-93,10,8,-.2,3],[396,-90,22,19,.11,2],
+    [426,-73,8,8,-.32,0],[503,-70,24,14,-.16,0],[577,-47,11,10,.4,3],
+    [623,-42,18,13,-.36,1],[694,-20,8,7,.12,3],
+    [326,-24,12,11,.3,2],[401,-29,24,17,-.34,1],[431,-10,10,9,.38,0],
+    [489,-8,15,15,.16,2],[552,-15,20,13,.31,0],[636,0,12,9,-.55,3],
+    [577,18,12,10,.17,1],[661,16,8,8,-.35,2],[728,-2,10,7,.55,1],
+    [465,30,10,7,.46,3],[369,17,10,9,-.12,1]
+  ];
+  const marks=[
+    [[-.98,-.12],[-.72,-.58],[-.2,-.91],[.18,-.56],[.48,-.76],[.89,-.37],
+     [.78,.04],[.22,.18],[.17,.70],[-.32,.5],[-.37,.06],[-.7,.18]],
+    [[-.89,.35],[-.82,-.19],[-.46,-.72],[.03,-.86],[.37,-.54],[.85,-.42],
+     [.92,-.02],[.63,.15],[.36,.06],[.08,-.18],[-.26,-.14],[-.41,.13],[-.62,.45]],
+    [[-.95,-.42],[-.40,-.64],[-.12,-.35],[.21,-.58],[.61,-.45],[.55,-.06],
+     [.86,.2],[.3,.81],[-.19,.5],[-.26,.03],[-.79,.15]],
+    [[-.82,.08],[-.29,-.52],[.46,-.64],[1,-.29],[.57,.09],[.09,.50],[-.19,.37]]
+  ];
+  for(let i=0;i<spotGroups.length;i++){
+    const [x,y,w,h,k,kind]=spotGroups[i],dir=i===9||i===14?-1:1;
+    const q=(u,v)=>[x+w*u+v*k*h,y+h*v*dir];
+    fill(marks[kind].map(v=>q(...v)),kind===3?.66:.95);
+    if(kind===2||(kind===1&&w<15))
+      fill([q(.62,.48),q(.98,.26),q(1.21,.58),q(1.02,.85),q(.66,.87)],.74);
   }
-  // Sparse, fine fissures sit on groups of scales, not all across the underbelly.
-  for(let i=0;i<60;i++){
-    const x=291+grain()*503,y=-87+grain()*69;
-    if(Math.sin(x*.034+y*.023)<.15) continue;
-    pen([[x-4,y-1],[x+2,y+6],[x+9,y+5],[x+12,y+1]],1.65+grain()*1.45,.32+grain()*.5);
+  // A broken sweep of cobalt follows the round of the flank. It softens and picks
+  // up again at the caudal peduncle, leaving the white belly to show through.
+  fill([[310,-53],[353,-59],[401,-43],[457,-21],[501,-15],[546,-5],
+    [565,2],[541,0],[491,-4],[459,-12],[406,-27],[372,-41],[340,-43]],.47);
+  pen([[451,-17],[477,-12],[501,-9],[536,-3]],3.4,.42,173);
+  fill([[578,3],[606,2],[644,0],[688,-6],[734,-13],[773,-20],[801,-21],
+    [787,-14],[754,-7],[722,-4],[680,3],[626,8],[597,8]],.59);
+  const grain=rng(3891);
+  for(let k=0;k<8;k++){
+    const x=[320,370,402,451,510,569,636,715][k],y=[28,39,46,38,53,41,36,24][k];
+    for(let j=0;j<4+(k%3);j++){
+      const dx=x+(grain()-.5)*43,dy=y+(grain()-.5)*25;
+      const w=2.5+grain()*4.7,h=2.3+grain()*3.2;
+      fill([[dx-w,dy],[dx-w*.4,dy-h],[dx+w*.72,dy-h*.68],
+        [dx+w,dy-.2],[dx+w*.24,dy+h],[dx-.3*w,dy+.32*h]],.54+grain()*.35);
+    }
   }
   c.restore();
   // Partial contours carry more ink on the upper lip, jaw hinge, and back.
@@ -723,15 +868,29 @@ function yuanBrushFish(c,p,rgb,alpha,shapeOnly) {
   pen([[-6,14],[11,4],[25,-11],[39,-23],[66,5],[91,28],[115,37]],4.8,.89);
   pen([[55,-39],[71,-14],[84,0],[97,18]],2.15,.7);
   pen([[191,-64],[184,-31],[181,6],[170,36],[146,59],[116,65]],4.5,.88);
-  pen([[224,-56],[216,-43],[203,-32],[211,-26],[201,-12],[208,-8],[200,7],[208,13],[196,34],[177,58]],5.9,.95);
+  pen([[224,-56],[216,-43],[201,-33],[210,-30],[205,-22],[195,-17],[204,-13],
+    [199,-5],[191,0],[200,4],[193,15],[186,19],[193,22],[184,34],[168,52]],6.6,.91);
   pen([[256,-64],[276,-41],[295,5],[295,20],[272,53],[247,70],[195,92],[170,93]],4.2,.9);
-  pen([[266,-46],[280,-12],[283,6],[272,34],[254,49]],2,.63);
-  c.beginPath();c.arc(eye[0]-.8*s,eye[1]+1.6*s,8.8*s,0,Math.PI*2);c.fillStyle=ink(.98);c.fill();
-  pen([[94,-53],[107,-69],[123,-72],[140,-63]],2.5,.83);
+  fill([[254,-64],[264,-56],[275,-34],[278,-16],[277,-2],[285,3],
+    [281,13],[269,26],[265,39],[248,54],[259,37],[263,19],[270,7],[271,-9],[264,-33]],.56);
+  pen([[264,-50],[275,-28],[280,-11]],2.6,.7);
+  pen([[268,33],[253,50],[234,63],[223,67]],3,.64);
+  fill(YUAN_PUPIL,.97);
+  pen([[97,-55],[102,-66],[115,-73],[129,-72],[141,-63]],4.3,.94);
+  pen([[144,-54],[143,-45],[137,-35],[128,-31],[117,-31],[108,-34]],3.4,.81);
+  // The lower lip overlaps the pale base of the petal at a single short bite.
+  fill([[6,23],[13,23],[24,28],[29,30],[26,32],[17,28],[9,26]],.76);
+  pen([[100,28],[110,34],[123,35],[132,31],[136,24]],2.5,.65);
   // The rounded pectoral fin is laid on after the scales, at the lower edge of the gill.
-  const pectoral=[[288,61],[316,47],[353,43],[385,42],[413,44],[431,53],[435,62],[424,73],[395,90],[356,100],[312,102],[289,93],[283,84]];
-  rayPad(pectoral,[285,79],[[406,42],[420,48],[435,54],[436,64],[428,71],[420,80],[402,87],[387,93],[374,99]]);
+  paintingFin='A';
+  rayPad(pectoral,[[282,85],[285,78],[290,72],[299,67]],.43,[
+    [291,64,324,51,366,45,3.7,.64],[287,69,338,53,406,47,5.1,.83],
+    [284,74,347,60,426,54,3.6,.70],[284,79,351,69,438,63,5.8,.91],
+    [287,82,351,77,433,73,3.4,.70],[290,87,346,88,411,87,4.9,.84],
+    [296,92,343,96,389,96,3.0,.58],[309,98,334,102,359,101,2.2,.46]
+  ],[[279,77],[286,65],[303,58],[321,55],[315,61],[301,67],[291,81],[289,94],[281,89]]);
+  paintingFin=null;
   pen([[274,80],[284,73],[292,66],[300,61]],4.3,.85);
   c.restore();yuanLipOver(c,p,rgb,alpha);
 }
-function drawYuan(c,p,rgb,al,bl){yuanBrushFish(c,p,rgb,al,null);}
+function drawYuan(c,p,rgb,al,bl,finTime=TREAL){yuanBrushFish(c,p,rgb,al,null,finTime);}

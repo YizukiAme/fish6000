@@ -39,7 +39,10 @@ async function main(){
         for(let i=a;i<b;i++){
           window.render(i/40);
           const rgba=ctx.getImageData(0,0,cv.width,cv.height).data;
-          const r=await fetch('/frame/'+i,{method:'POST',body:rgba.buffer});
+          // A Blob uses the browser's binary transport rather than serializing the
+          // ArrayBuffer across processes. The uncompressed RGBA bytes stay identical.
+          const bytes=new Blob([rgba.buffer],{type:'application/octet-stream'});
+          const r=await fetch('/frame/'+i,{method:'POST',body:bytes});
           if(!r.ok)throw Error('Encoder bridge rejected frame '+i+' ('+r.status+')');
         }
       },[at,stop]);

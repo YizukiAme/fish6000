@@ -69,4 +69,4 @@ The full options, how to regenerate the score, which file draws which station, a
 
 The code is released under the [MIT License](LICENSE).
 
-The film embeds subsets of [Noto Serif CJK SC](licenses/NotoSerifCJK-OFL.txt) and [DejaVu Sans Mono](licenses/DejaVu-LICENSE.txt). The four-character inscription uses [Yuji Syuku](https://github.com/Kinutafontfactory/Yuji), licensed under the [SIL Open Font License 1.1](fonts/OFL-Yuji.txt).
+The embedded fonts are subsets of [Noto Serif CJK SC](licenses/NotoSerifCJK-OFL.txt) and [DejaVu Sans Mono](licenses/DejaVu-LICENSE.txt), each under its own original license. The seal-script characters are glyph outlines from the [Kaiyuan Small Seal Font](https://github.com/frankslin/kaiyuan-small-seal-font) (© Kaiyuan Small Seal Font Contributors), under the [SIL Open Font License 1.1](licenses/OFL-KaiyuanSmallSeal.txt).

@@ -63,9 +63,7 @@ function floatingCobalt(c,p) {
   c.drawImage(plate,0,0);c.restore();
 
   function xy(u,v){const q=spineAt(p,u);return[q.x-q.nx*v*L,q.y-q.ny*v*L];}
-  const eye=xy(.121,-.050);
-  c.beginPath();c.ellipse(eye[0]-.0008*L,eye[1]+.0016*L,.0094*L,.0091*L,0,0,Math.PI*2);
-  c.fillStyle='rgba(23,32,63,.94)';c.fill();
+  firedYuanEye(c,p,.85);
   // A short broken specular sits on a dark wash. The original broad, solid white
   // bar erased the liquid character of the upper strokes during the lift.
   const dest=(uv)=>uv.map(q=>xy(q[0],q[1]));

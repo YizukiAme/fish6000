@@ -2,6 +2,14 @@
 
 English · [中文](CHANGELOG.zh-CN.md)
 
+## [v2.1] — 2026-11-30
+
+1. Rework the handoff in the Yangliuqing print (1:48–1:53). The carp settles into the child’s palm before three fingertips close around its gill. As it swims away, the palm opens and the pale rectangle around the hand disappears.
+2. Redraw the carp’s red scales and folded gold tail, refine the colour washes on the child’s face, and draw the four characters 蓮年有餘 directly on the black printing block.
+3. Refine the mandarin fish on the Yuan dish. Separate the dorsal spines, gill cover and fin rays, and give the small fin below the gill a gentle beat. Rework the scrolling lotus, water plants and pools of cobalt around the fish.
+4. Embed the 1080p film’s sRGB colour profile in native 4K exports. Refresh the cover, station montage and social preview.
+5. Credit the Kaiyuan Small Seal Font for the seal-script outlines and include its licence. Remove the Yuji Syuku subset previously used for the New Year inscription.
+
 ## [v2.0] — 2026-11-26
 
 1. Rework the oracle bone and the Han stone rubbing. The polished shell shows flaking edges, shallow seams and deeper divination cracks. In the rubbing, tapered cuts define the fish scales and short bands of water leave more space around the catch.
@@ -105,3 +113,5 @@ English · [中文](CHANGELOG.zh-CN.md)
 [v1.8]: https://github.com/YizukiAme/fish6000/compare/v1.7...v1.8
 
 [v2.0]: https://github.com/YizukiAme/fish6000/compare/v1.8...v2.0
+
+[v2.1]: https://github.com/YizukiAme/fish6000/compare/v2.0...v2.1
