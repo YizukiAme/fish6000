@@ -2,6 +2,11 @@
 
 [English](CHANGELOG.md) · 中文
 
+## [v2.3] — 2026-12-11
+
+1. 修正代码站切换到「宋 · 绢本」时的鱼形，沿用宋画正片中的鲤鱼（2:33）。
+2. 修正终章远景中的两条伴游鱼，使其与宋画站各自的造型一致。
+
 ## [v2.2] — 2026-11-30
 
 1. 调整元青花盘上鳜鱼的摆鳍动作，改由近侧胸鳍轻摆（1:35–1:46）。
@@ -121,3 +126,5 @@
 [v2.1]: https://github.com/YizukiAme/fish6000/compare/v2.0...v2.1
 
 [v2.2]: https://github.com/YizukiAme/fish6000/compare/v2.1...v2.2
+
+[v2.3]: https://github.com/YizukiAme/fish6000/compare/v2.2...v2.3

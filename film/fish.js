@@ -58,17 +58,11 @@ function bodyAt(p,pr,u,v){const s=spineAt(p,u);const w=v>=0?pr.d(u,p.L)*v:pr.b(u
 function finPts(p,pr,u0,u1,hm,side,back){const base=[],out=[];const M=16;for(let i=0;i<=M;i++){const v=i/M,u=lerp(u0,u1,v);const b=bodyAt(p,pr,u,side*0.94);const s=spineAt(p,u);
   const h=hm*p.L*Math.pow(Math.sin(Math.PI*v),0.75)*(1-0.3*v);base.push(b);out.push([b[0]+s.nx*side*h-s.tx*back*h*0.5,b[1]+s.ny*side*h-s.ty*back*h*0.5]);}return{base,out};}
 function finPath(c,f){c.beginPath();f.base.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));for(let i=f.out.length-1;i>=0;i--)c.lineTo(f.out[i][0],f.out[i][1]);c.closePath();}
-function finRays(c,f,st){for(let i=st;i<f.base.length-1;i+=st){c.beginPath();c.moveTo(f.base[i][0],f.base[i][1]);c.lineTo(lerp(f.base[i][0],f.out[i][0],.92),lerp(f.base[i][1],f.out[i][1],.92));c.stroke();}}
-function bandPath(c,p,pr,u0,u1,v0,v1){const M=24;c.beginPath();for(let i=0;i<=M;i++){const q=bodyAt(p,pr,lerp(u0,u1,i/M),v0);i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]);}for(let i=M;i>=0;i--){const q=bodyAt(p,pr,lerp(u0,u1,i/M),v1);c.lineTo(q[0],q[1]);}c.closePath();}
 function ribbon(c,pts,wf,col,seed,gap=0){const r=rng(seed);const n=pts.length;const segs=[];let cur=[];let skip=0;
   for(let i=0;i<n;i++){if(skip>0){skip--;continue;}if(gap>0&&i>2&&i<n-3&&r()<gap){if(cur.length>1)segs.push(cur);cur=[];skip=1+Math.floor(r()*2);continue;}cur.push(i);}if(cur.length>1)segs.push(cur);
   c.fillStyle=col;for(const sg of segs){const Lp=[],Rp=[];for(const i of sg){const a=pts[Math.max(0,i-1)],b=pts[Math.min(n-1,i+1)];let dx=b[0]-a[0],dy=b[1]-a[1];const l=Math.hypot(dx,dy)||1;dx/=l;dy/=l;const w=wf(i/(n-1))/2;Lp.push([pts[i][0]-dy*w,pts[i][1]+dx*w]);Rp.push([pts[i][0]+dy*w,pts[i][1]-dx*w]);}
     c.beginPath();Lp.forEach((q,j)=>j?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));for(let j=Rp.length-1;j>=0;j--)c.lineTo(Rp[j][0],Rp[j][1]);c.closePath();c.fill();}}
 function blob(c,x,y,r,seed){const g=rng(seed);const M=10;const rr=[];for(let i=0;i<M;i++)rr.push(r*(0.7+0.5*g()));c.beginPath();for(let i=0;i<=M;i++){const a=i/M*Math.PI*2;const q=rr[i%M];const px=x+Math.cos(a)*q,py=y+Math.sin(a)*q*0.8;i?c.lineTo(px,py):c.moveTo(px,py);}c.closePath();}
-function pect(c,p,pr,u,k,fill,stroke,len){const s=spineAt(p,u);const b=bodyAt(p,pr,u,-0.3);const a=0.55+0.28*Math.sin(p.t*2*Math.PI*1.2+u*10)*(1-0.6*p.sn)*p.flut;
-  const bx=-s.tx,by=-s.ty,nx=-s.nx,ny=-s.ny;const dx=bx*Math.cos(a)+nx*Math.sin(a),dy=by*Math.cos(a)+ny*Math.sin(a);const L=p.L*len;const tip=[b[0]+dx*L,b[1]+dy*L];const px=-dy,py=dx;const wd=L*0.3;
-  c.beginPath();c.moveTo(b[0],b[1]);c.quadraticCurveTo(b[0]+dx*L*0.5+px*wd,b[1]+dy*L*0.5+py*wd,tip[0],tip[1]);c.quadraticCurveTo(b[0]+dx*L*0.5-px*wd*0.45,b[1]+dy*L*0.5-py*wd*0.45,b[0],b[1]);c.closePath();
-  c.fillStyle=fill;c.fill();c.strokeStyle=stroke;c.lineWidth=0.6*k;c.stroke();}
 function edges(p,pr){const M=40,top=[],bot=[];for(let i=0;i<=M;i++){const u=0.8*i/M;top.push(bodyAt(p,pr,u,1));bot.push(bodyAt(p,pr,u,-1));}return{top,bot,M};}
 function bodyFill(c,e){c.beginPath();e.top.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));for(let i=e.M;i>=0;i--)c.lineTo(e.bot[i][0],e.bot[i][1]);c.closePath();}
 
@@ -101,9 +95,9 @@ function silkTurnSpine(p,effort) {
   }
   return {...p,sp};
 }
-function swimSilkCarp(c,p,opacity,variant) {
+function swimSilkCarp(c,p,opacity=1) {
   const L=p.L;
-  const turning=!variant && TREAL>67.23 && TREAL<69.82;
+  const turning=TREAL>67.23 && TREAL<69.82;
   const sink=turning?smooth(67.23,68.09,TREAL)*(1-smooth(68.32,69.28,TREAL)):0;
   // The existing tail already rises after the head has pitched down. Fade the
   // added effort as that rise reaches the caudal root so the gesture never doubles.
@@ -127,7 +121,6 @@ function swimSilkCarp(c,p,opacity,variant) {
   const back=u=>breadth(u,dorsal);
   const throat=u=>smooth(.115,.265,u)*(1-smooth(.32,.59,u));
   const belly=u=>breadth(u,ventral)*(1+.39*sink*throat(u));
-  const form=(variant==='vermilion'?.84:variant==='distant'?.87:1);
   const rail=(u,v)=>{
     const s=spineAt(p,u);
     if(fan===0 || u<=.81)return [s.x+s.nx*v*L,s.y+s.ny*v*L];
@@ -136,12 +129,10 @@ function swimSilkCarp(c,p,opacity,variant) {
     const span=v*L*(1-tip*(.26*far-.03));
     return [s.x+s.nx*span-s.tx*reach,s.y+s.ny*span-s.ty*reach];
   };
-  const surf=(u,v)=>rail(u,v*(v<0?belly(u):back(u))*form);
-  const rose=variant==='vermilion', distant=variant==='distant';
-  const density=opacity*(rose?.73:distant?.80:1);
-  const pigment=(r,g,b,a)=>'rgba('+r+','+g+','+b+','+a*density+')';
-  const ink=alpha=>rose?pigment(153,71,47,alpha):pigment(34,45,46,alpha);
-  const warm=alpha=>rose?pigment(185,96,54,alpha):pigment(117,88,59,alpha);
+  const surf=(u,v)=>rail(u,v*(v<0?belly(u):back(u)));
+  const pigment=(r,g,b,a)=>'rgba('+r+','+g+','+b+','+a*opacity+')';
+  const ink=alpha=>pigment(34,45,46,alpha);
+  const warm=alpha=>pigment(117,88,59,alpha);
   const line=(points,fat,color)=>ribbon(c,curvePts(points,Math.max(12,points.length*3)),v=>L*fat*(.12+.88*Math.pow(Math.sin(Math.PI*v),.68)),color,43);
   const at=(uv)=>rail(uv[0],uv[1]);
   const stroke=(uv,fat,color)=>line(uv.map(at),fat,color);
@@ -188,10 +179,10 @@ function swimSilkCarp(c,p,opacity,variant) {
   const boundary=positions.map(u=>surf(u,1)).concat(positions.slice().reverse().map(u=>surf(u,-1)));
   c.save();c.beginPath();c.rect(p.sp[0].x-3*L,p.sp[0].y-3*L,6*L,6*L);
   boundary.forEach((q,i)=>i?c.lineTo(...q):c.moveTo(...q));c.closePath();c.clip('evenodd');
-  const pad=(u,plus)=>[u,(plus?back(u):-belly(u))*form*.84];
-  web([pad(.25,true),pad(.57,true)],[[.246,.115*form],[.292,.139*form],[.327,.178*form],[.350,.196*form],[.377,.191*form],[.412,.174*form],[.467,.158*form],[.51,.144*form],[.56,.117*form]],21,.61);
-  web([pad(.40,false),pad(.50,false)],[[.40,-.079*form],[.425,-.106*form],[.486,-.143*form],[.519,-.144*form],[.529,-.135*form],[.496,-.076*form]],12,.43);
-  web([pad(.615,false),pad(.721,false)],[[.616,-.056*form],[.650,-.082*form],[.711,-.112*form],[.744,-.112*form],[.750,-.106*form],[.717,-.038*form]],13,.47);
+  const pad=(u,plus)=>[u,(plus?back(u):-belly(u))*.84];
+  web([pad(.25,true),pad(.57,true)],[[.246,.115],[.292,.139],[.327,.178],[.350,.196],[.377,.191],[.412,.174],[.467,.158],[.51,.144],[.56,.117]],21,.61);
+  web([pad(.40,false),pad(.50,false)],[[.40,-.079],[.425,-.106],[.486,-.143],[.519,-.144],[.529,-.135],[.496,-.076]],12,.43);
+  web([pad(.615,false),pad(.721,false)],[[.616,-.056],[.650,-.082],[.711,-.112],[.744,-.112],[.750,-.106],[.717,-.038]],13,.47);
   c.restore();
   // Each caudal lobe spreads into a broad membrane with a soft, slightly scalloped end.
 
@@ -379,122 +370,6 @@ function silkAttendant(c,p,opacity,variant) {
   c.beginPath();c.ellipse(-e*.09,e*.04,e*1.58,e*1.35,-.12,0,Math.PI*2);c.fillStyle=silk(.76);c.fill();
   c.beginPath();c.ellipse(e*.15,-e*.05,e,e*.87,-.12,0,Math.PI*2);c.fillStyle='rgba(47,42,32,'+.83*opacity+')';c.fill();c.restore();
   stroke(red?[[0,0],[.014,-.008],[.031,-.011],[.04,-.013]]:[[0,0],[.012,-.002],[.029,-.007]],.0035,ink(.45));
-}
-function drawSong(c,p,z,al=1,variant) {
-  if(TREAL>=55 && TREAL<110){
-    if(variant==="distant" || variant==="vermilion")return silkAttendant(c,p,al,variant);
-    return swimSilkCarp(c,p,al,variant);
-  }
-  const L=p.L,k=L/150,pr=PROF.song,e=edges(p,pr),col=(r,g,b,a)=>'rgba('+[r,g,b,a*al].join(',')+')';
-  const silkScene = TREAL >= 55 && TREAL < 110;
-  const a=(u,v)=>bodyAt(p,pr,u,v),at=q=>a(...q);
-  const pen=(points,w,tone,seed=1)=>ribbon(c,curvePts(points,Math.max(14,3*points.length)),v=>w*k*(.12+.88*Math.pow(Math.sin(Math.PI*v),.65)),tone,seed);
-  const UV=(points,w,tone,seed)=>pen(points.map(at),w,tone,seed);
-  const dark=(alpha)=>col(41,45,40,alpha),brown=(alpha)=>col(116,78,44,alpha);
-  c.save();c.lineCap='round';c.lineJoin='round';
-  const fins=[[.27,.56,.069,1,1],[.585,.717,.050,-1,1.5],[.409,.509,.059,-1,1.7]];
-  for(const [u0,u1,h,side,back] of fins) {
-    const f=finPts(p,pr,u0,u1,h,side,back);
-    finPath(c,f);const q=f.base[7],v=f.out[7],wash=c.createLinearGradient(...q,...v);
-    wash.addColorStop(0,dark(.35));wash.addColorStop(.56,brown(.21));wash.addColorStop(1,dark(.12));c.fillStyle=wash;c.fill();
-    for(let i=2;i<15;i+=2){
-      const b=f.base[Math.max(0,i-1)],end=f.out[i],m=[lerp(b[0],end[0],.53),lerp(b[1],end[1],.48)];
-      pen([b,m,end],i%4===0?.84:.49,dark(.31),i);
-    }
-    pen(f.out.slice(2,13),.70,dark(.36));
-  }
-  const tail=tailSongPath(c,p),rail=(u,v)=>{const q=spineAt(p,u);return[q.x+q.nx*v*L,q.y+q.ny*v*L];};
-  const wash=c.createLinearGradient(...tail.base,...rail(.992,0));
-  wash.addColorStop(0,dark(.43));wash.addColorStop(.43,brown(.27));wash.addColorStop(1,dark(.30));
-  c.fillStyle=wash;c.fill();
-  c.save();c.clip();
-  for(const sign of [1,-1])for(let j=0;j<9;j++){
-    const t=(j+.5)/9,reach=.910+.087*t,spread=sign*(.010+.12*t)*Math.pow(t,.42);
-    pen([rail(.755,sign*.012),rail(.838,sign*(.004+.014*t)),rail(.891,spread*.29),rail(reach,spread)],j===7?1.15:.62,dark(j===7?.52:.31),23+j);
-  }
-  c.restore();
-  const belly=col(183,156,106,.22);
-  bodyFill(c,e);c.fillStyle=col(134,122,91,.21);c.fill();
-  c.save();bodyFill(c,e);c.clip();
-  // Transverse washes run with the spine even when the fish turns downwards.
-  if (silkScene) {
-    // Successive broad ink washes share the dorsal edge. Their opacity accumulates
-    // towards the back while the ventral silk shows through.
-    for (let j=0;j<42;j++) {
-      const v=-.97+1.93*j/41;
-      bandPath(c,p,pr,.0001,.799,1.08,v);
-      c.fillStyle=col(40,52,49,.018+.020*Math.max(0,1-Math.abs(v-.23)));
-      c.fill();
-    }
-  } else for(let j=0;j<21;j++) {
-    const v0=1.05-j*.092,v1=v0-.155;
-    const blend=Math.max(0,Math.min(1,(v0+1)/2));
-    bandPath(c,p,pr,.001,.799,v0,v1);
-    c.fillStyle=col(50+Math.round(85*(1-blend)),61+Math.round(56*(1-blend)),56+Math.round(24*(1-blend)),.035+.33*Math.pow(blend,1.50));
-    c.fill();
-  }
-  for(let row=0;row<8;row++)for(let i=0;i<17;i++){
-    const u=.213+i*.0333+(row%2)*.016,v=.87-row*.207;
-    const weight=Math.min(1,(.792-u)*10)*(.55+.45*Math.cos((u-.40)*5));
-    if(weight<=.05)continue;
-    const mark=(1+.12*Math.sin(i*19+row*7)),spread=.080+.073*weight;
-    const q=a(u,v),m=a(u+.022*mark,v-.008),b=a(u-.001,v-spread);
-    c.beginPath();c.moveTo(...a(u-.003,v+spread));c.quadraticCurveTo(...m,...b);
-    c.strokeStyle=dark((.060+.225*(1-row/8))*weight);c.lineWidth=k*(.5+.42*weight);c.stroke();
-    if(row<4 && (i+row)%3!==0)pen([a(u-.001,v+.05),q,a(u+.006,v-.03)],.75,dark(.23*weight),i);
-  }
-  UV([[.095,.65],[.14,.77],[.23,.75],[.36,.71],[.48,.70],[.62,.58],[.73,.45]],3.5,col(78,100,91,.14));
-  UV([[.19,-.52],[.27,-.57],[.39,-.66],[.55,-.69],[.67,-.51]],2.4,belly);
-  c.restore();
-  if (silkScene) {
-    pen(e.top.slice(3,32),.82,dark(.32),21);
-    pen(e.top.slice(27,39),.53,dark(.28),22);
-  } else pen(e.top.slice(1,39),1.26,dark(.64),21);
-  pen(e.bot.slice(1,13),.91,brown(.52));pen(e.bot.slice(18,38),.58,brown(.38));
-  if (silkScene) {
-    UV([[.146,.62],[.168,.43],[.183,.16],[.183,-.085]],1.50,brown(.20));
-    UV([[.177,.36],[.188,.10],[.185,-.14],[.174,-.32],[.153,-.46]],.82,dark(.33));
-  } else {
-    UV([[.124,.79],[.154,.68],[.177,.38],[.186,-.01],[.166,-.40],[.144,-.52]],1.09,dark(.56));
-    UV([[.118,.59],[.143,.36],[.152,.16]],.74,brown(.39));
-  }
-  // The near fin grows from the operculum. Its buried shoulder carries the body colour.
-  const root=a(.168,-.39),q1=a(.202,-.39),far=a(.312,-1.36),q2=a(.209,-1.03);
-  const pectoral=c.createLinearGradient(...root,...far);
-  pectoral.addColorStop(0,dark(.36));pectoral.addColorStop(.56,brown(.32));pectoral.addColorStop(1,dark(.24));
-  c.beginPath();c.moveTo(...root);c.bezierCurveTo(...q1,...a(.280,-.82),...far);
-  c.bezierCurveTo(...a(.282,-1.30),...q2,...root);c.fillStyle=pectoral;c.fill();
-  for(let i=0;i<5;i++)UV([[.17,-.42],[.210,-.60-.04*i],[.249,-.80-.054*i],[.301-.003*i,-1.22-.018*i]],.5,dark(.31),i);
-  if (silkScene) {
-    // The contact at the snout stays at its existing point. Only pigment is changed.
-    UV([[.003,-.005],[.011,.017],[.023,-.004],[.038,-.068]],.81,dark(.40));
-    UV([[.010,-.10],[.021,-.115],[.028,-.095]],.57,brown(.22));
-    const eye=a(.085,.09),axis=spineAt(p,.085);
-    c.save();c.translate(...eye);c.transform(axis.tx,axis.ty,axis.nx,axis.ny,0,0);c.scale(L,L);
-    const socket=c.createRadialGradient(.001,-.004,.002,-.001,.001,.029);
-    socket.addColorStop(0,col(192,170,121,.76));
-    socket.addColorStop(.59,col(172,150,104,.57));
-    socket.addColorStop(1,col(120,110,79,0));
-    c.fillStyle=socket;c.beginPath();c.ellipse(0,0,.030,.024,0,0,2*Math.PI);c.fill();
-    c.beginPath();c.ellipse(0,-.0005,.0178,.0129,.05,0,2*Math.PI);
-    c.fillStyle=col(173,151,107,.60);c.fill();
-    // Partial upper rim lies close to the iris and disappears into the forehead.
-    c.beginPath();c.moveTo(-.022,.002);c.bezierCurveTo(-.021,.012,-.011,.016,.000,.015);
-    c.bezierCurveTo(.009,.015,.015,.010,.018,.006);
-    c.strokeStyle=dark(.34);c.lineWidth=.0025;c.stroke();
-    c.beginPath();c.ellipse(.0009,-.0024,.0113,.0072,.03,0,2*Math.PI);
-    c.fillStyle=dark(.93);c.fill();
-    c.restore();
-  } else {
-  UV([[.015,.025],[.029,.13],[.049,.10],[.065,.035]],.85,dark(.76));
-  UV([[.006,-.006],[.021,-.13],[.044,-.14],[.062,-.10]],.71,brown(.58));
-  const eye=a(.074,.325);
-  c.beginPath();c.arc(...eye,.018*L,0,Math.PI*2);c.fillStyle=col(171,148,94,.76);c.fill();
-  c.beginPath();c.arc(...eye,.012*L,0,Math.PI*2);c.fillStyle=dark(.94);c.fill();
-  pen([a(.049,.43),a(.065,.57),a(.083,.56),a(.092,.45)],.92,dark(.72));
-  const shine=a(.069,.36);c.beginPath();c.arc(...shine,.0034*L,0,Math.PI*2);c.fillStyle=col(233,218,175,.72);c.fill();
-  }
-  c.restore();
 }
 // 元青花：鳜鱼
 function tailYuanPath(c,p){

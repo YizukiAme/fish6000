@@ -112,7 +112,7 @@ function drawSongPanel(t,cam,TR){const w=lerp(P,P*16/9,cam.e5),x0=SCX-w/2,y0=-30
   ctx.save();ctx.beginPath();ctx.rect(x0,y0,w,P);ctx.clip();
   ctx.drawImage(SILK,SCX-533.33,-300,1066.67,600);
   ctx.globalCompositeOperation='multiply';weedsSong(t);ctx.globalCompositeOperation='source-over';
-  inkLayer(TR,c=>{drawSong(c,fishPose(compB,t),cam.z,1,'distant');drawSong(c,fishPose(compC,t),cam.z,1,'vermilion');if(t<T_INSIDE)drawSong(c,fishPose(hero,t),cam.z);});
+  inkLayer(TR,c=>{silkAttendant(c,fishPose(compB,t),1,'distant');silkAttendant(c,fishPose(compC,t),1,'vermilion');if(t<T_INSIDE)swimSilkCarp(c,fishPose(hero,t));});
   ctx.globalCompositeOperation='multiply';
   for(const p of FALL){ring(ctx,p.x,p.y,p.t,t,52,2.6,0.32);ring(ctx,p.x,p.y,p.t+0.35,t,36,2.2,0.24);}
   ring(ctx,NIB.x,NIB.y,8.75,t,30,1.8,0.3);ring(ctx,NIB.x,NIB.y,9.1,t,22,1.6,0.24);
@@ -748,7 +748,7 @@ function drawHeroOutside(t,cam,TR) {
     }
   }
   ctx.restore();
-  inkLayer(TR,c=>{c.save();beyond(c);drawSong(c,p,cam.z);c.restore();});
+  inkLayer(TR,c=>{c.save();beyond(c);swimSilkCarp(c,p);c.restore();});
   ctx.save();beyond(ctx);petal(ctx,np.x,np.y,np.rot,np.s,1,np.flip);ctx.restore();
 }
 // ---------------- 屏幕层 ----------------

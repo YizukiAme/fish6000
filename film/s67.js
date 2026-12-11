@@ -83,7 +83,7 @@ function porcelainFish(t,cam,TR,p,h,clip,al=1){const z=cam.z;
 function drawHero67(t,cam,TR,p){const tv=t-T6;if(tv<V3.T_LEAVE){ctx.setTransform(...trV(cam));V3.drawHeroOutside(tv,camV(cam),trV(cam));return;}
   ctx.setTransform(...TR);porcelainFish(t,cam,TR,p,smooth(T7L,T7L+0.5,t),null,smooth(T7L-0.02,T7L+0.24,t));}
 function styleSong(t,cam,TR,p,clip){const e=cam.e.s6||0;const w=lerp(600,1066.67,e);const px0=S6X-w/2;
-  V3.inkLayer(TR,c=>{c.save();if(clip){c.beginPath();c.rect(...clip);c.clip();}c.beginPath();c.rect(-30000,-3000,60000,6000);c.rect(px0-9,-309,w+18,618);c.clip('evenodd');drawSong(c,p,cam.z);c.restore();});}
+  V3.inkLayer(TR,c=>{c.save();if(clip){c.beginPath();c.rect(...clip);c.clip();}c.beginPath();c.rect(-30000,-3000,60000,6000);c.rect(px0-9,-309,w+18,618);c.clip('evenodd');swimSilkCarp(c,p);c.restore();});}
 function styleYuanP(t,cam,TR,p,clip){porcelainFish(t,cam,TR,p,1,clip);}
 function prep67(){const tr=HERO.tr;V3.setHero({tr:Object.assign({},tr,{T0:tr.T0-T6,X:tr.X.map(x=>x-OFF6)}),L:tv=>HERO.L(tv+T6),amp:tv=>HERO.amp(tv+T6),winks:WINKS.map(w=>w-T6)});}
 STN.push({key:'s6',cx:S6X,hw:533,x0:OFF6,x1:-2880,draw:(t,cam)=>{ctx.setTransform(...trV(cam));V3.drawSongPanel(t-T6,camV(cam),trV(cam));},

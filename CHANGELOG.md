@@ -2,6 +2,11 @@
 
 English · [中文](CHANGELOG.zh-CN.md)
 
+## [v2.3] — 2026-12-11
+
+1. Use the silk-painted carp from the Song painting when the code sequence reaches that station (2:33).
+2. Restore the two companion fish in the gallery finale to their forms in the Song painting.
+
 ## [v2.2] — 2026-11-30
 
 1. On the Yuan blue-and-white dish, the mandarin fish now beats its near pectoral fin (1:35–1:46).
@@ -121,3 +126,5 @@ English · [中文](CHANGELOG.zh-CN.md)
 [v2.1]: https://github.com/YizukiAme/fish6000/compare/v2.0...v2.1
 
 [v2.2]: https://github.com/YizukiAme/fish6000/compare/v2.1...v2.2
+
+[v2.3]: https://github.com/YizukiAme/fish6000/compare/v2.2...v2.3
